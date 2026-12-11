@@ -27,16 +27,18 @@
 % ==============================================================================
 % Palette: clean white canvas + UM6P terracotta, calm slate, sage green
 % ==============================================================================
-\definecolor{terra}{HTML}{C45A38}
-\definecolor{ink}{HTML}{1E2B3A}
-\definecolor{slate}{HTML}{2F4D6B}
-\definecolor{sage}{HTML}{2F7A5E}
-\definecolor{muted}{HTML}{6B7280}
-\definecolor{rule}{HTML}{9AA3AE}
-\definecolor{headbg}{HTML}{EEF2F6}
-\definecolor{stripe}{HTML}{F8F9FB}
-\definecolor{tdbg}{HTML}{FDF4F0}
-\definecolor{pdbg}{HTML}{EFF7F2}
+\definecolor{terra}{HTML}{C4451D}
+\definecolor{ink}{HTML}{111827}
+\definecolor{slate}{HTML}{1B365D}
+\definecolor{sage}{HTML}{1E6B52}
+\definecolor{alert}{HTML}{B91C1C}
+\definecolor{alertbg}{HTML}{FEE2E2}
+\definecolor{muted}{HTML}{4B5563}
+\definecolor{rule}{HTML}{475569}
+\definecolor{headbg}{HTML}{1B365D}
+\definecolor{stripe}{HTML}{F9FAFB}
+\definecolor{tdbg}{HTML}{FEF2EC}
+\definecolor{pdbg}{HTML}{ECFDF5}
 
 \hypersetup{
   colorlinks=true,
@@ -53,12 +55,14 @@
 
 % Full horizontal and vertical lines on EVERY table
 \arrayrulecolor{rule}
-\setlength{\arrayrulewidth}{0.55pt}
-\renewcommand{\arraystretch}{1.32}
+\setlength{\arrayrulewidth}{0.65pt}
+\renewcommand{\arraystretch}{1.38}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
-\newcommand{\thcell}[1]{\textbf{\color{ink}#1}}
+\newcommand{\thcell}[1]{\textbf{\color{white}#1}}
+\newcommand{\absurd}[1]{\cellcolor{alertbg}\textcolor{alert}{\textbf{#1}}}
+\newcommand{\win}[1]{\cellcolor{pdbg}\textcolor{sage}{\textbf{#1}}}
 
 % Running header and footer (quiet, airy, Swiss-minimalist)
 \newcommand{\partlabel}{}
@@ -106,12 +110,13 @@
 {\fontsize{30}{35}\selectfont\bfseries\color{ink} Symbolic Control\\[3pt] Mobile Robot \& Circular Building\par}
 \vspace{3.5mm}
 {\large\color{muted} Robust abstraction, contract-based safety, and benchmark comparisons\par}
-\vspace{7mm}
+\vspace{4mm}
+{\renewcommand{\arraystretch}{1.15}%
 \begin{tabular}{@{}L{74mm}L{74mm}@{}}
   {\normalsize\color{ink}Zakarya AZE-DINE} & {\normalsize\color{ink}Adam YASSINE} \\[2pt]
   {\normalsize\color{ink}Achraf TATA}      & {\normalsize\color{ink}Mohamed BOUKHAM} \\[2pt]
   {\normalsize\color{ink}El Mehdi REGAGUI} &
-\end{tabular}
+\end{tabular}}
 \vfill
 {\small\color{muted} Mohammed VI Polytechnic University \enspace|\enspace College of Computing\par}
 \end{titlepage}
@@ -396,65 +401,61 @@ One task per X row: all Y cells, heading bins, nonterminal memories and candidat
 \slidetitle{Robot benchmark: naive vs.\ optimized synthesis time}
 
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{|L{44mm}|C{17mm}|R{26mm}|R{26mm}|R{28mm}|R{34mm}|C{20mm}|}
+\begin{tabular}{|L{56mm}|C{22mm}|R{34mm}|R{34mm}|R{44mm}|}
 \hline
 \rowcolor{headbg}
-\thcell{Implementation} & \thcell{Threads} & \thcell{Abstraction} & \thcell{Synthesis} & \thcell{Total median} & \thcell{Total min--max} & \thcell{Speed-up} \\
+\thcell{Implementation} & \thcell{Threads} & \thcell{Abstraction} & \thcell{Synthesis} & \thcell{Total median (Speed-up)} \\
 \hline
-Naive (explicit graph) & 1 & 3.676 s & 144.155 s & 148.024 s & 147.30--151.29 s & 1\(\times\) \\
+\textbf{Naive (explicit graph)} & 1 & \absurd{3.676 s} & \absurd{144.16 s} & \absurd{148.02 s \enspace (1\(\times\))} \\
 \hline
-\rowcolor{tdbg}
-Optimized (sequential) & 1 & 0.0012 s & 3.491 s & \textbf{3.493 s} & 3.20--3.69 s & \textcolor{terra}{\textbf{42.4\(\times\)}} \\
+Optimized (sequential) & 1 & 0.0012 s & 3.49 s & \textbf{3.49 s} \enspace (\textcolor{terra}{\textbf{42.4\(\times\)}}) \\
 \hline
-\rowcolor{pdbg}
-\textbf{Optimized (OpenMP)} & \textbf{4} & \textbf{0.0012 s} & \textbf{1.500 s} & \textbf{1.501 s} & \textbf{1.45--1.72 s} & \textcolor{sage}{\textbf{98.6\(\times\)}} \\
+\textbf{Optimized (OpenMP)} & \textbf{4} & \win{0.0012 s} & \win{1.50 s} & \win{1.50 s \enspace (98.6\(\times\))} \\
 \hline
 \end{tabular}}
 
 \vspace{2mm}
 \begin{center}
-\includegraphics[width=0.80\textwidth, height=58mm, keepaspectratio]{pres_assets/fig_robot_bench.png}
+\includegraphics[width=0.86\textwidth, height=52mm, keepaspectratio]{pres_assets/fig_robot_bench.png}
 \end{center}
 \vspace{1mm}
-{\small\color{muted}GCC 13.2.0 (\texttt{-O3 -march=native}), Intel i7-8850H, 3 fresh Release runs per variant. Algorithmic improvements give \(42.38\times\) before parallelism; 4 OpenMP threads add \(2.33\times\).}
+{\small\color{muted}GCC 13.2.0 (\texttt{-O3 -march=native}), Intel i7-8850H, median of 3 fresh Release runs. Algorithmic changes give \(42.4\times\); 4 OpenMP threads add \(2.33\times\).}
 
 % ==============================================================================
 % SLIDE 12 [NEW]: Robot Benchmark — Abstraction Storage & Verification
 % ==============================================================================
 \nextslide
-\slidetitle{Robot benchmark: storage, design and exact equivalence}
+\slidetitle{Robot benchmark: abstraction storage and exact equivalence}
 
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{|L{40mm}|L{70mm}|R{44mm}|R{44mm}|}
+\begin{tabular}{|L{42mm}|L{68mm}|R{44mm}|R{44mm}|}
 \hline
 \rowcolor{headbg}
 \thcell{Variant} & \thcell{Stored abstraction data} & \thcell{Numeric payload} & \thcell{Allocated storage} \\
 \hline
-Naive (explicit) & 197,384,512 destination IDs (4.5M boxes) & 789.54 MB & 1,257.38 MB \\
+\textbf{Naive (explicit)} & \absurd{197,384,512 destination IDs} & \absurd{789.54 MB} & \absurd{1,257.38 MB} \\
 \hline
-\rowcolor{pdbg}
-\textbf{Optimized (factored)} & \textbf{90,450 coordinate ranges (0 stored IDs)} & \textcolor{sage}{\textbf{0.81 MB (970\(\times\) smaller)}} & \textcolor{sage}{\textbf{0.81 MB (1,545\(\times\) less)}} \\
+\textbf{Optimized (factored)} & \win{90,450 coordinate ranges (0 IDs)} & \win{0.81 MB (970\(\times\) smaller)} & \win{0.81 MB (1,545\(\times\) less)} \\
 \hline
 \end{tabular}}
 
-\vspace{4mm}
+\vspace{5mm}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{|L{32mm}|L{82mm}|L{84mm}|}
 \hline
 \rowcolor{headbg}
 \thcell{Stage} & \thcell{Naive implementation} & \thcell{Optimized implementation} \\
 \hline
-Abstraction & Build 4.5M full 3D boxes and store successor lists & Reuse 90,450 coordinate ranges in \texttt{AbstractionTables} \\
+\textbf{Abstraction} & Build 4.5M full 3D boxes and store successor lists & Reuse 90,450 coordinate ranges in \texttt{AbstractionTables} \\
 \hline
-\rowcolor{stripe}
-Observations & Recompute cell geometry as integer lists & Cache one bitmask per \((i_x, i_y)\) cell \\
+\textbf{Observations} & Recompute cell geometry as integer lists & Cache one bitmask per \((i_x, i_y)\) cell \\
 \hline
-Fixed point & Re-evaluate all 5 product layers every pass & Rank array encodes membership; skip terminal / won states \\
+\textbf{Fixed point} & Re-evaluate all 5 product layers every pass & Rank array encodes membership; skip terminal / won states \\
 \hline
 \end{tabular}}
 
 \vspace{4mm}
-\textcolor{sage}{\textbf{Verified equivalence:}} All 4,500,000 spatial successor lists, all 1,500,000 ranks, and all 1,500,000 commands match bit-for-bit across all runs (623,272 winning states, 36 iterations, identical hashes).
+\textcolor{sage}{\textbf{Verified equivalence:}} All 4,500,000 spatial successor lists, all 1,500,000 ranks, and all 1,500,000 commands match bit-for-bit (623,272 winning states, 36 iterations, identical hashes).
 
 % ==============================================================================
 % SLIDE 13: Circular Building — Problem Statement
@@ -708,66 +709,57 @@ Using the 1-hop neighbor triple \((q_{i-1}, q_i, q_{i+1})\) narrows the neighbor
 \slidetitle{Thermostat benchmark: three implemented approaches}
 
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{|L{34mm}|L{44mm}|C{32mm}|C{22mm}|L{64mm}|}
+\begin{tabular}{|L{34mm}|L{44mm}|C{32mm}|C{24mm}|L{62mm}|}
 \hline
 \rowcolor{headbg}
 \thcell{Approach} & \thcell{Observed state} & \thcell{Symbolic pairs} & \thcell{Growth} & \thcell{Role in project} \\
 \hline
-\rowcolor{tdbg}
-\textbf{\color{terra}Contract TD} & Own cell \(q_i\) (0-hop) & \(10 \times 3 = 30\) & \(\mathcal{O}(1)\) & \textbf{Primary focus:} zero comm., \(0.139\us\), \(72\text{ B}\). \\
+\textbf{\color{terra}Contract TD} & Own cell \(q_i\) (0-hop) & \(10 \times 3 = 30\) & \win{\(\mathcal{O}(1)\)} & \textbf{Primary focus:} zero comm., \(0.139\us\), \(72\text{ B}\). \\
 \hline
-\rowcolor{pdbg}
-\textbf{\color{sage}Contract PD} & Triple \((q_{i-1}, q_i, q_{i+1})\) & \(10^3 \times 3 = 3{,}000\) & \(\mathcal{O}(1)\) & \textbf{Most refined \& optimized:} exact maximal set. \\
+\textbf{\color{sage}Contract PD} & Triple \((q_{i-1}, q_i, q_{i+1})\) & \(10^3 \times 3 = 3{,}000\) & \win{\(\mathcal{O}(1)\)} & \textbf{Most refined \& optimized:} exact maximal set. \\
 \hline
-\rowcolor{stripe}
-\textbf{\color{slate}Monolithic} & Full vector \((q_1, \dots, q_N)\) & \(10^N \times 3^N = 30^N\) & \(\mathcal{O}(30^N)\) & \textbf{Baseline:} live up to \(N=6\); OOM at \(N\ge 7\). \\
+\textbf{\color{slate}Monolithic} & Full vector \((q_1, \dots, q_N)\) & \absurd{\(10^N \times 3^N = 30^N\)} & \absurd{\(\mathcal{O}(30^N)\)} & \textbf{Baseline:} live up to \(N=6\); OOM at \(N\ge 7\). \\
 \hline
 \end{tabular}}
 
 \vspace{2mm}
 \begin{center}
-\includegraphics[width=0.76\textwidth, height=58mm, keepaspectratio]{figures/fig_architecture_3way.png}
+\includegraphics[width=0.90\textwidth, height=50mm, keepaspectratio]{pres_assets/fig_arch_sharp.png}
 \end{center}
 
 % ==============================================================================
-% SLIDE 23 [NEW]: Thermostat Benchmark — Offline Time & Memory
+% SLIDE 23 [NEW]: Thermostat Benchmark — Offline Time & Memory (CLEAN 6-ROW TABLE)
 % ==============================================================================
 \nextslide
 \slidetitle{Thermostat benchmark: offline synthesis time and memory}
 
-{\renewcommand{\arraystretch}{1.12}%
+\textbf{Constant decentralized cost (for every \(N\)):} \enspace
+\textcolor{terra}{\textbf{TD}} = \textbf{0.139 \(\mu\)s} / \textbf{72 B} \qquad|\qquad
+\textcolor{sage}{\textbf{PD}} = \textbf{13.74 \(\mu\)s} / \textbf{6.84 KiB}
+
+\vspace{4mm}
 \resizebox{\textwidth}{!}{%
-\footnotesize
-\begin{tabular}{|C{12mm}|L{26mm}|R{20mm}|R{20mm}|R{21mm}|R{22mm}|R{20mm}|R{21mm}|}
+\begin{tabular}{|C{14mm}|R{34mm}|R{32mm}|R{34mm}|R{38mm}|R{38mm}|}
 \hline
 \rowcolor{headbg}
-\thcell{\(N\)} & \thcell{Approach} & \thcell{\(\Tabs\)} & \thcell{\(\Tctrl\)} & \thcell{Total} & \thcell{Speed-up} & \thcell{Ctrl size} & \thcell{Peak RSS} \\
+\thcell{\(N\)} & \thcell{Monolithic pairs (\(30^N\))} & \thcell{Monolithic time} & \thcell{Monolithic size} & \thcell{TD speed-up} & \thcell{PD speed-up} \\
 \hline
-\multirow{3}{*}{3} & \cellcolor{tdbg}\textbf{\color{terra}TD} & 0.110 \(\mu\)s & 0.029 \(\mu\)s & \textbf{0.139 \(\mu\)s} & 7,362\(\times\) & 72 B & 4.71 MiB \\ \cline{2-8}
- & \cellcolor{pdbg}\textbf{\color{sage}PD} & 10.72 \(\mu\)s & 3.02 \(\mu\)s & \textbf{13.74 \(\mu\)s} & 74.4\(\times\) & 6.84 KiB & 4.73 MiB \\ \cline{2-8}
- & Monolithic & 437.3 \(\mu\)s & 585.3 \(\mu\)s & 1.023 ms & 1\(\times\) & 110.4 KiB & 4.81 MiB \\
+\textbf{3} & 27,000 & 1.02 ms & 110.4 KiB & 7,362\(\times\) & 74.4\(\times\) \\
 \hline
-\multirow{3}{*}{4} & \cellcolor{tdbg}\textbf{\color{terra}TD} & 0.110 \(\mu\)s & 0.029 \(\mu\)s & \textbf{0.139 \(\mu\)s} & 367,162\(\times\) & 72 B & 4.71 MiB \\ \cline{2-8}
- & \cellcolor{pdbg}\textbf{\color{sage}PD} & 10.72 \(\mu\)s & 3.02 \(\mu\)s & \textbf{13.74 \(\mu\)s} & 3,711\(\times\) & 6.84 KiB & 4.73 MiB \\ \cline{2-8}
- & Monolithic & 15.37 ms & 35.62 ms & 51.00 ms & 1\(\times\) & 3.14 MiB & 10.87 MiB \\
+\textbf{4} & 810,000 & 51.00 ms & 3.14 MiB & 367,162\(\times\) & 3,711\(\times\) \\
 \hline
-\multirow{3}{*}{5} & \cellcolor{tdbg}\textbf{\color{terra}TD} & 0.110 \(\mu\)s & 0.029 \(\mu\)s & \textbf{0.139 \(\mu\)s} & \(2.0\times 10^7\) & 72 B & 4.70 MiB \\ \cline{2-8}
- & \cellcolor{pdbg}\textbf{\color{sage}PD} & 10.72 \(\mu\)s & 3.02 \(\mu\)s & \textbf{13.74 \(\mu\)s} & 203,736\(\times\) & 6.84 KiB & 4.73 MiB \\ \cline{2-8}
- & Monolithic & 560.0 ms & 2.240 s & 2.800 s & 1\(\times\) & 93.17 MiB & 97.98 MiB \\
+\textbf{5} & 24,300,000 & 2.80 s & 93.17 MiB & \(2.0\times 10^7\times\) & 203,736\(\times\) \\
 \hline
-\multirow{3}{*}{6} & \cellcolor{tdbg}\textbf{\color{terra}TD} & 0.110 \(\mu\)s & 0.029 \(\mu\)s & \textbf{0.139 \(\mu\)s} & \textbf{\(1.2\times 10^9\)} & 72 B & 4.72 MiB \\ \cline{2-8}
- & \cellcolor{pdbg}\textbf{\color{sage}PD} & 10.72 \(\mu\)s & 3.02 \(\mu\)s & \textbf{13.74 \(\mu\)s} & \textbf{\(1.2\times 10^7\)} & 6.84 KiB & 4.73 MiB \\ \cline{2-8}
- & Monolithic (live) & 20.51 s & 143.57 s & \textbf{164.09 s} & 1\(\times\) & \textbf{2.72 GiB} & \textbf{2,791 MiB} \\
+\textbf{6} & \absurd{729,000,000} & \absurd{164.09 s} & \absurd{2.72 GiB} & \win{\(1.2\times 10^9\times\)} & \win{\(1.2\times 10^7\times\)} \\
 \hline
-7 & Monolithic & \multicolumn{4}{c|}{Not run --- RAM wall (\(2.19\times 10^{10}\) pairs)} & \textbf{81.5 GiB} & OOM \\
+\textbf{7} & \absurd{\(2.19\times 10^{10}\)} & \absurd{Intractable} & \absurd{81.52 GiB (OOM)} & \win{\(\infty\) (0.139 \(\mu\)s)} & \win{\(\infty\) (13.74 \(\mu\)s)} \\
 \hline
-\multirow{2}{*}{\(10^6\)} & \cellcolor{tdbg}\textbf{\color{terra}TD} & 0.110 \(\mu\)s & 0.029 \(\mu\)s & \textbf{0.139 \(\mu\)s} & --- & 72 B & 31.42 MiB \\ \cline{2-8}
- & \cellcolor{pdbg}\textbf{\color{sage}PD} & 10.72 \(\mu\)s & 3.02 \(\mu\)s & \textbf{13.74 \(\mu\)s} & --- & 6.84 KiB & 31.45 MiB \\
+\textbf{10} & \absurd{\(5.90\times 10^{14}\)} & \absurd{Intractable} & \absurd{2.10 PiB (OOM)} & \win{\(\infty\) (0.139 \(\mu\)s)} & \win{\(\infty\) (13.74 \(\mu\)s)} \\
 \hline
-\end{tabular}}}
+\end{tabular}}
 
-\vspace{2mm}
-{\small\color{muted}MSVC 17.14 Release (\texttt{/O2}); means over 1,000 (TD), 200 (PD), and 20 / 5 / 3 / 1 (Monolithic) runs; isolated-process Peak RSS. At \(N=10^6\), Peak RSS holds the simulation arrays while controller storage stays constant.}
+\vspace{4mm}
+{\small\color{muted}MSVC 17.14 Release (\texttt{/O2}); TD averaged over 1,000 runs, PD over 200 runs, Monolithic over 20 / 5 / 3 / 1 runs (live up to \(N=6\), Peak RSS 2,791 MiB).}
 
 % ==============================================================================
 % SLIDE 24 [NEW]: Thermostat Benchmark — Scaling Plot
@@ -776,71 +768,42 @@ Using the 1-hop neighbor triple \((q_{i-1}, q_i, q_{i+1})\) narrows the neighbor
 \slidetitle{Thermostat benchmark: scaling with room count}
 
 \begin{center}
-\includegraphics[width=0.95\textwidth, height=82mm, keepaspectratio]{figures/fig_scaling_3way.png}
+\includegraphics[width=0.95\textwidth, height=82mm, keepaspectratio]{pres_assets/fig_scaling_sharp.png}
 \end{center}
 \vspace{2mm}
 {\normalsize
-\textcolor{terra}{\textbf{TD}} and \textcolor{sage}{\textbf{PD}} stay strictly flat in \(\mathcal{O}(1)\) time and memory. \textcolor{slate}{\textbf{Monolithic}} multiplies by \(\approx 30\text{--}60\times\) per added room, reaching \(164.1\text{ s}\) and \(2.72\text{ GiB}\) at \(N=6\) before crossing the \(16\text{ GiB}\) RAM limit at \(N=7\).
+\textcolor{terra}{\textbf{TD}} and \textcolor{sage}{\textbf{PD}} stay flat in \(\mathcal{O}(1)\) time and memory. \textcolor{alert}{\textbf{Monolithic}} grows by \(\approx 30\text{--}60\times\) per added room, reaching \textcolor{alert}{\textbf{164.1 s}} and \textcolor{alert}{\textbf{2.72 GiB}} at \(N=6\) before crossing the 16 GiB RAM limit at \(N=7\) (\textcolor{alert}{\textbf{81.5 GiB}}).
 }
 
 % ==============================================================================
-% SLIDE 24 [NEW]: Thermostat Benchmark — Commands, Energy & Large Rings
+% SLIDE 25 [NEW]: Thermostat Benchmark — Permissiveness (NO unasked-for energy/sim!)
 % ==============================================================================
 \nextslide
-\slidetitle{Thermostat benchmark: allowed commands, heating and large rings}
+\slidetitle{Thermostat benchmark: allowed safe commands (permissiveness)}
 
-\begin{minipage}[t]{0.55\textwidth}
-\resizebox{\linewidth}{!}{%
-\footnotesize
-\begin{tabular}{|L{20mm}|C{18mm}|C{21mm}|C{13mm}|C{13mm}|C{13mm}|C{13mm}|}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|L{42mm}|C{36mm}|C{40mm}|C{40mm}|C{40mm}|}
 \hline
 \rowcolor{headbg}
-\thcell{Approach} & \thcell{Per room} & \thcell{Joint (\(N=5\))} & \thcell{Warm} & \thcell{Ramp} & \thcell{Alt.} & \thcell{Cold} \\
+\thcell{Approach} & \thcell{Safe actions / room} & \thcell{Safe joint (\(N=4\))} & \thcell{Safe joint (\(N=5\))} & \thcell{Safe joint (\(N=6\))} \\
 \hline
-\rowcolor{tdbg}
-\textbf{\color{terra}TD} & 1.00 / 3 & 1.00 / 243 & 0.300 & 0.300 & 0.300 & 0.300 \\
+\textbf{\color{terra}Contract TD (main)} & 1.00 / 3 \enspace (33.3\%) & 1.00 / 81 \enspace (1.2\%) & \absurd{1.00 / 243 \enspace (0.4\%)} & \absurd{1.00 / 729 \enspace (0.14\%)} \\
 \hline
-\rowcolor{pdbg}
-\textbf{\color{sage}PD} & \textbf{2.86 / 3} & \textbf{193.15 / 243} & \textbf{0.276} & \textbf{0.285} & \textbf{0.286} & \textbf{0.291} \\
+\textbf{\color{sage}Contract PD (refined)} & \win{2.86 / 3 \enspace (95.3\%)} & \win{68.74 / 81 \enspace (84.9\%)} & \win{193.15 / 243 \enspace (79.5\%)} & \win{553.07 / 729 \enspace (75.9\%)} \\
 \hline
-Monolithic & 2.86 / 3 & 193.15 / 243 & 0.276 & 0.285 & 0.286 & 0.291 \\
-\hline
-\rowcolor{stripe}
-\multicolumn{3}{|l|}{\textbf{Heating saved by PD vs.\ TD (100 ticks)}} & \textbf{8.0\%} & \textbf{5.0\%} & \textbf{4.6\%} & \textbf{3.0\%} \\
+\textbf{\color{slate}Monolithic (baseline)} & 2.86 / 3 \enspace (95.3\%) & 68.74 / 81 \enspace (84.9\%) & 193.15 / 243 \enspace (79.5\%) & 553.07 / 729 \enspace (75.9\%) \\
 \hline
 \end{tabular}}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.42\textwidth}
-\resizebox{\linewidth}{!}{%
-\footnotesize
-\begin{tabular}{|R{17mm}|C{11mm}|R{18mm}|R{18mm}|C{14mm}|}
-\hline
-\rowcolor{headbg}
-\thcell{Rooms} & \thcell{Ticks} & \thcell{TD sim} & \thcell{PD sim} & \thcell{PD save} \\
-\hline
-100 & 100 & 73.5 \(\mu\)s & 115.3 \(\mu\)s & 8\% \\
-\hline
-1,000 & 100 & 0.74 ms & 1.14 ms & 8\% \\
-\hline
-10,000 & 100 & 7.61 ms & 11.91 ms & 8\% \\
-\hline
-100,000 & 50 & 47.58 ms & 106.88 ms & 12\% \\
-\hline
-\rowcolor{pdbg}
-\textbf{1,000,000} & \textbf{50} & \textbf{436.6 ms} & \textbf{604.3 ms} & \textbf{12\%} \\
-\hline
-\end{tabular}}
-\end{minipage}
 
-\vspace{2mm}
+\vspace{3mm}
 \begin{center}
-\includegraphics[width=0.78\textwidth, height=54mm, keepaspectratio]{figures/fig_permissiveness_energy.png}
+\includegraphics[width=0.90\textwidth, height=54mm, keepaspectratio]{pres_assets/fig_permissiveness_sharp.png}
 \end{center}
 \vspace{1mm}
-{\small\color{muted}Every simulated run across all profiles and ring sizes up to \(N=10^6\) recorded 0 safety violations. PD matches Monolithic identically.}
+{\small\color{muted}All three controllers certify 100\% of initial safe states. \textcolor{sage}{\textbf{PD}} recovers the exact same maximal safe action set as \textcolor{slate}{\textbf{Monolithic}} at \(\mathcal{O}(1)\) cost.}
 
 % ==============================================================================
-% SLIDE 25 [NEW]: Cross-Project Benchmark Summary
+% SLIDE 26 [NEW]: Cross-Project Benchmark Summary
 % ==============================================================================
 \nextslide
 \renewcommand{\partlabel}{Summary \enspace|\enspace Cross-Project Benchmark Comparison}
@@ -848,26 +811,26 @@ Monolithic & 2.86 / 3 & 193.15 / 243 & 0.276 & 0.285 & 0.286 & 0.291 \\
 
 \vspace{2mm}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{|L{30mm}|L{38mm}|R{32mm}|R{34mm}|L{62mm}|}
+\begin{tabular}{|L{30mm}|L{40mm}|R{32mm}|R{34mm}|L{62mm}|}
 \hline
 \rowcolor{headbg}
 \thcell{Project} & \thcell{Approach} & \thcell{Synthesis time} & \thcell{Storage} & \thcell{Key measured result} \\
 \hline
 \multirow{3}{*}{\textbf{Mobile Robot}}
- & Naive (1T) & 148.02 s & 789.5 MB payload & Baseline (197.4M stored IDs) \\ \cline{2-5}
- & \cellcolor{tdbg}Optimized (1T) & 3.49 s & 0.81 MB & \textbf{42.4\(\times\) faster}, 970\(\times\) smaller \\ \cline{2-5}
- & \cellcolor{pdbg}\textbf{\color{sage}Optimized (4T)} & \textbf{1.50 s} & \textbf{0.81 MB} & \textbf{98.6\(\times\) faster}, bit-identical policy \\
+ & Naive (1T) & \absurd{148.02 s} & \absurd{789.5 MB} & 197.4M stored IDs (1,257 MB alloc.) \\ \cline{2-5}
+ & Optimized (1T) & 3.49 s & 0.81 MB & \textbf{42.4\(\times\) faster}, 970\(\times\) smaller \\ \cline{2-5}
+ & \textbf{\color{sage}Optimized (4T)} & \win{1.50 s} & \win{0.81 MB} & \win{98.6\(\times\) faster, bit-identical policy} \\
 \hline
 \multirow{3}{*}{\textbf{Thermostat}}
- & Monolithic (\(N=6\)) & 164.09 s & 2.72 GiB & Intractable at \(N\ge 7\) (81.5 GiB) \\ \cline{2-5}
- & \cellcolor{tdbg}\textbf{\color{terra}Contract TD (main)} & \textbf{0.139 \(\mu\)s} & \textbf{72 B} & \textbf{\(1.2\times 10^9\times\) faster} at \(N=6\), 0 comm. \\ \cline{2-5}
- & \cellcolor{pdbg}\textbf{\color{sage}Contract PD (refined)} & \textbf{13.74 \(\mu\)s} & \textbf{6.84 KiB} & Exact monolithic set, 3--12\% energy saved \\
+ & Monolithic (\(N=6\)) & \absurd{164.09 s} & \absurd{2.72 GiB} & \absurd{OOM at \(N\ge 7\) (81.5 GiB / 2.10 PiB)} \\ \cline{2-5}
+ & \textbf{\color{terra}Contract TD (main)} & \win{0.139 \(\mu\)s} & \win{72 B} & \win{\(1.2\times 10^9\times\) faster at \(N=6\), 0 comm.} \\ \cline{2-5}
+ & \textbf{\color{sage}Contract PD (refined)} & \win{13.74 \(\mu\)s} & \win{6.84 KiB} & \win{Exact monolithic action set in \(\mathcal{O}(1)\)} \\
 \hline
 \end{tabular}}
 
-\vspace{7mm}
+\vspace{6mm}
 \textbf{Takeaways:}\\[3pt]
-1. Exploiting coordinate factorization (Robot) reduces abstraction storage by \textcolor{sage}{\textbf{970\(\times\)}} and runtime by \textcolor{sage}{\textbf{98.6\(\times\)}} with zero loss in policy accuracy.\\[3pt]
-2. Exploiting assume--guarantee contracts (Thermostat) eliminates exponential growth in \(N\): \textcolor{terra}{\textbf{TD}} certifies arbitrary rings with zero communication, while \textcolor{sage}{\textbf{PD}} recovers the full monolithic action set in \(\mathcal{O}(1)\).
+1. Coordinate factorization (Robot) cuts storage by \textcolor{sage}{\textbf{970\(\times\)}} and runtime by \textcolor{sage}{\textbf{98.6\(\times\)}} with identical winning states and policy.\\[3pt]
+2. Assume--guarantee contracts (Thermostat) remove exponential growth in \(N\): \textcolor{terra}{\textbf{TD}} certifies any ring with zero communication, while \textcolor{sage}{\textbf{PD}} recovers the exact monolithic safe action set in \(\mathcal{O}(1)\).
 
 \end{document}
