@@ -2,6 +2,7 @@
 #include "thermostat.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -270,6 +271,50 @@ void test_monolithic_synthesis_and_simulation() {
     require(rejected_n6, "Monolithic abstraction must guard against N > monolithic_max_rooms.");
 }
 
+// ============================================================================
+// Test 7: Neighbor-Aware (PD) Contract — Exact Maximal Set Equivalence vs Monolithic
+// ============================================================================
+void test_neighbor_contract() {
+    const auto pd = build_neighbor_controller();
+    const auto mono3 = build_monolithic_controller(3);
+
+    require(pd.policy.winning_bins == all_bins, "PD contract must certify all 10 local bins.");
+    require(pd.policy.total_safe_local_pairs == 2860, "PD contract must certify 2860/3000 local state-action pairs.");
+    require(certified_percentage(pd.policy, 1'000'000) == 100.0, "PD contract certifies 100% for N = 1,000,000.");
+
+    // Exhaustive proof on ALL 1,000 global states of N=3:
+    // The Cartesian product of PD's safe local actions MUST match Monolithic's safe action count identically!
+    for (int q0 = 0; q0 < bin_count; ++q0) {
+        for (int q1 = 0; q1 < bin_count; ++q1) {
+            for (int q2 = 0; q2 < bin_count; ++q2) {
+                const std::size_t s = static_cast<std::size_t>(q0 + 10 * q1 + 100 * q2);
+                const ActionMask m0 = pd.policy.allowed[NeighborTransitions::encode(q2, q0, q1)];
+                const ActionMask m1 = pd.policy.allowed[NeighborTransitions::encode(q0, q1, q2)];
+                const ActionMask m2 = pd.policy.allowed[NeighborTransitions::encode(q1, q2, q0)];
+                const std::size_t pd_global_safe = static_cast<std::size_t>(std::popcount(m0))
+                                                 * static_cast<std::size_t>(std::popcount(m1))
+                                                 * static_cast<std::size_t>(std::popcount(m2));
+                require(pd_global_safe == mono3.policy.safe_action_counts[s],
+                        "PD contract maximal safe action count must match Monolithic identically!");
+            }
+        }
+    }
+
+    // Closed-loop simulation equivalence: PD and Monolithic must produce identical trajectories & heater effort!
+    Building b_pd({21.8, 17.2, 20.4});
+    Building b_mono({21.8, 17.2, 20.4});
+    for (int k = 0; k < 100; ++k) {
+        b_pd.step(pd.policy);
+        b_mono.step(mono3.policy);
+        for (std::size_t i = 0; i < 3; ++i) {
+            require(std::abs(b_pd.temperatures()[i] - b_mono.temperatures()[i]) < 1e-12,
+                    "PD contract and Monolithic trajectories must match identically.");
+        }
+    }
+    require(std::abs(b_pd.mean_heater_effort() - b_mono.mean_heater_effort()) < 1e-12,
+            "PD contract must achieve the exact same energy efficiency as Monolithic.");
+}
+
 } // namespace
 
 int main() {
@@ -280,7 +325,8 @@ int main() {
         test_simulation();
         test_monolithic_abstraction();
         test_monolithic_synthesis_and_simulation();
-        std::cout << "Thermostat tests passed (contract + monolithic).\n";
+        test_neighbor_contract();
+        std::cout << "Thermostat tests passed (TD contract + PD neighbor contract + monolithic).\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

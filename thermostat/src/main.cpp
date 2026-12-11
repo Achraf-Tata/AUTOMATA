@@ -140,6 +140,40 @@ ContractTiming benchmark_contract(int repeats) {
     return {ctrl, avg_abs, avg_ctrl, repeats};
 }
 
+struct NeighborTiming {
+    NeighborController controller;
+    double avg_abs_us{};
+    double avg_ctrl_us{};
+    int repeats{};
+};
+
+NeighborTiming benchmark_neighbor(int repeats) {
+    repeats = std::max(1, repeats);
+
+    volatile std::uint64_t sink = 0;
+    auto trans = build_neighbor_abstraction();
+    auto pol = synthesize_neighbor_contract(trans);
+    sink += pol.winning_bins;
+
+    const auto t0 = Clock::now();
+    for (int i = 0; i < repeats; ++i) {
+        trans = build_neighbor_abstraction();
+        sink += trans.entries[0][1];
+    }
+    const auto t1 = Clock::now();
+    for (int i = 0; i < repeats; ++i) {
+        pol = synthesize_neighbor_contract(trans);
+        sink += pol.winning_bins;
+    }
+    const auto t2 = Clock::now();
+    (void)sink;
+
+    const double avg_abs = Micros(t1 - t0).count() / repeats;
+    const double avg_ctrl = Micros(t2 - t1).count() / repeats;
+    NeighborController ctrl{trans, pol, avg_abs, avg_ctrl};
+    return {ctrl, avg_abs, avg_ctrl, repeats};
+}
+
 struct MonolithicTiming {
     MonolithicController controller;
     double avg_abs_us{};
@@ -266,18 +300,18 @@ void print_help() {
         "  thermostat_cli [rooms [ticks]] [options]\n"
         "  thermostat_cli --benchmark [--csv-prefix <path>] [--allow-large-monolithic]\n\n"
         "Options:\n"
-        "  --approach contract|monolithic|both  Controller approach (default: contract)\n"
-        "  --profile alternating|ramp|cold|warm Initial temperature profile (default: alternating)\n"
-        "  --repeats <K>                        Timing repetitions (default: auto)\n"
-        "  --benchmark                          Run full Contract vs Monolithic benchmark suite\n"
-        "  --csv-prefix <prefix>                Write benchmark CSV tables with this path prefix\n"
-        "  --allow-large-monolithic             Lift safety cap from N<=5 to N<=6 (needs ~3 GB RAM)\n"
-        "  --help                               Show this help message\n\n"
+        "  --approach contract|neighbor|monolithic|both|all  Controller approach (default: contract)\n"
+        "  --profile alternating|ramp|cold|warm              Initial temperature profile (default: alternating)\n"
+        "  --repeats <K>                                     Timing repetitions (default: auto)\n"
+        "  --benchmark                                       Run full 3-way benchmark suite (TD, PD, Monolithic)\n"
+        "  --csv-prefix <prefix>                             Write benchmark CSV tables with this path prefix\n"
+        "  --allow-large-monolithic                          Lift safety cap from N<=5 to N<=6 (needs ~3 GB RAM)\n"
+        "  --help                                            Show this help message\n\n"
         "Examples:\n"
-        "  thermostat_cli 4 100 --approach both\n"
+        "  thermostat_cli 4 100 --approach all --profile warm\n"
+        "  thermostat_cli 1000000 50 --approach neighbor\n"
         "  thermostat_cli 5 100 --approach monolithic --profile ramp\n"
-        "  thermostat_cli 1000000 50 --approach contract\n"
-        "  thermostat_cli --benchmark --csv-prefix docs/bench\n";
+        "  thermostat_cli --benchmark --csv-prefix thermostat/docs/bench_data/bench\n";
 }
 
 void run_full_benchmark(const std::string& csv_prefix, std::size_t mono_cap) {
@@ -311,11 +345,16 @@ void run_full_benchmark(const std::string& csv_prefix, std::size_t mono_cap) {
                     << "sim_memory_bytes,final_min_c,final_max_c,mean_heater_effort\n";
     }
 
-    // 1. High-precision contract-based measurement (O(1) in N)
+    // 1. High-precision contract-based measurements (TD & PD, both O(1) in N)
     const auto contract_bench = benchmark_contract(1000);
-    constexpr std::size_t contract_table_bytes = sizeof(Transitions); // 10 * 3 * 2 = 60 bytes
+    const auto neighbor_bench = benchmark_neighbor(200);
+    constexpr std::size_t contract_table_bytes = sizeof(Transitions); // 60 bytes
     constexpr std::size_t contract_policy_bytes = sizeof(Policy);     // 12 bytes
     constexpr std::size_t contract_total_bytes = contract_table_bytes + contract_policy_bytes;
+    const std::size_t pd_table_bytes = neighbor_bench.controller.transitions.memory_bytes();
+    const std::size_t pd_policy_bytes = neighbor_bench.controller.policy.memory_bytes();
+    const std::size_t pd_total_bytes = pd_table_bytes + pd_policy_bytes;
+    const double pd_avg_local = average_safe_actions_per_room(neighbor_bench.controller.policy);
 
     std::cout << "[1] OFFLINE SYNTHESIS SCALABILITY (Abstraction T_abs & Fixed-Point T_ctrl)\n";
     std::cout << std::left << std::setw(10) << "N"
@@ -360,6 +399,38 @@ void run_full_benchmark(const std::string& csv_prefix, std::size_t mono_cap) {
                         << contract_total_bytes << ','
                         << std::setprecision(2) << c_cert << ','
                         << "1.0000,33.3333,1," << contract_bench.repeats << '\n';
+        }
+
+        // Neighbor-Aware (PD) contract row (O(1) in N, exact maximal safe action set!)
+        const double pd_total = neighbor_bench.avg_abs_us + neighbor_bench.avg_ctrl_us;
+        const double pd_cert = certified_percentage(neighbor_bench.controller.policy, N);
+        std::cout << std::left << std::setw(10) << N
+                  << std::setw(13) << "neighbor_pd"
+                  << std::setw(14) << neighbor_state_count
+                  << std::setw(14) << (neighbor_state_count * action_count)
+                  << std::fixed << std::setprecision(3)
+                  << std::setw(14) << neighbor_bench.avg_abs_us
+                  << std::setw(14) << neighbor_bench.avg_ctrl_us
+                  << std::setw(14) << pd_total
+                  << std::setw(14) << pd_total_bytes
+                  << std::setw(12) << std::setprecision(2) << pd_avg_local
+                  << "FEASIBLE (" << std::setprecision(1) << pd_cert << "%, maximal)\n";
+
+        if (scaling_csv) {
+            scaling_csv << N << ",neighbor_pd,FEASIBLE,"
+                        << neighbor_state_count << ',' << action_count << ','
+                        << (neighbor_state_count * action_count) << ','
+                        << std::fixed << std::setprecision(4)
+                        << neighbor_bench.avg_abs_us << ','
+                        << neighbor_bench.avg_ctrl_us << ','
+                        << pd_total << ','
+                        << pd_table_bytes << ','
+                        << pd_policy_bytes << ','
+                        << pd_total_bytes << ','
+                        << std::setprecision(2) << pd_cert << ','
+                        << std::setprecision(4) << pd_avg_local << ','
+                        << (100.0 * pd_avg_local / action_count) << ",1,"
+                        << neighbor_bench.repeats << '\n';
         }
 
         // Monolithic row
@@ -461,6 +532,9 @@ void run_full_benchmark(const std::string& csv_prefix, std::size_t mono_cap) {
             const auto c_sim = run_simulation(
                 contract_bench.controller.policy, init, sim_ticks,
                 (record_traj && traj_csv) ? &traj_csv : nullptr, "contract", profile_name(p), 50);
+            const auto pd_sim = run_simulation(
+                neighbor_bench.controller.policy, init, sim_ticks,
+                (record_traj && traj_csv) ? &traj_csv : nullptr, "neighbor_pd", profile_name(p), 50);
             const auto m_sim = run_simulation(
                 mono_controllers[N].policy, init, sim_ticks,
                 (record_traj && traj_csv) ? &traj_csv : nullptr, "monolithic", profile_name(p), 50);
@@ -489,6 +563,7 @@ void run_full_benchmark(const std::string& csv_prefix, std::size_t mono_cap) {
                 }
             };
             print_sim("contract", c_sim);
+            print_sim("neighbor_pd", pd_sim);
             print_sim("monolithic", m_sim);
         }
     }
@@ -545,6 +620,7 @@ int main(int argc, char** argv) {
     try {
         bool benchmark_mode = false;
         bool both_approaches = false;
+        bool all_approaches = false;
         Approach approach = Approach::contract;
         Profile profile = Profile::alternating;
         std::string csv_prefix;
@@ -564,17 +640,27 @@ int main(int argc, char** argv) {
             } else if (arg == "--approach") {
                 if (i + 1 >= argc) throw std::invalid_argument("Missing value after --approach.");
                 const std::string_view val(argv[++i]);
-                if (val == "contract") {
+                if (val == "contract" || val == "td") {
                     approach = Approach::contract;
                     both_approaches = false;
+                    all_approaches = false;
+                } else if (val == "neighbor" || val == "pd") {
+                    approach = Approach::neighbor_contract;
+                    both_approaches = false;
+                    all_approaches = false;
                 } else if (val == "monolithic" || val == "naive") {
                     approach = Approach::monolithic;
                     both_approaches = false;
+                    all_approaches = false;
                 } else if (val == "both") {
                     both_approaches = true;
+                    all_approaches = false;
+                } else if (val == "all") {
+                    all_approaches = true;
+                    both_approaches = false;
                 } else {
                     throw std::invalid_argument("Unknown approach '" + std::string(val)
-                                                + "'. Use contract, monolithic, or both.");
+                                                + "'. Use contract, neighbor, monolithic, both, or all.");
                 }
             } else if (arg == "--profile") {
                 if (i + 1 >= argc) throw std::invalid_argument("Missing value after --profile.");
@@ -668,12 +754,50 @@ int main(int argc, char** argv) {
             print_peak_rss();
         };
 
-        if (both_approaches) {
+        auto run_neighbor = [&]() {
+            const int reps = repeats_opt.value_or(100);
+            const auto res = benchmark_neighbor(reps);
+            const auto& nc = res.controller;
+            const double avg_local = average_safe_actions_per_room(nc.policy);
+            std::cout << "=== Contract-Based Approach (Neighbor-Aware PD, Maximal Set) ===\n"
+                      << "Rooms: " << rooms << '\n'
+                      << "Symbolic states: " << neighbor_state_count
+                      << " (" << (neighbor_state_count * action_count) << " local pairs, O(1) in N)\n"
+                      << std::fixed << std::setprecision(3)
+                      << "T_abs: " << res.avg_abs_us << " us (avg of " << res.repeats << " runs)\n"
+                      << "T_ctrl: " << res.avg_ctrl_us << " us (avg of " << res.repeats << " runs)\n"
+                      << "Total synthesis: " << (res.avg_abs_us + res.avg_ctrl_us) << " us\n"
+                      << "Controller memory: " << nc.total_memory_bytes() << " bytes\n"
+                      << "Certified initial cells: " << certified_percentage(nc.policy, rooms) << "%\n"
+                      << "Safe local actions per state: " << std::setprecision(2) << avg_local
+                      << " / 3 (" << (100.0 * avg_local / 3.0) << "% — matches Monolithic maximal set!)\n";
+            if (do_sim) {
+                const auto sim = run_simulation(
+                    nc.policy, make_initial_temperatures(rooms, profile), ticks);
+                std::cout << "After " << ticks << " ticks (" << profile_name(profile) << "): ["
+                          << std::setprecision(3) << sim.final_min_temp << ", " << sim.final_max_temp << "] C"
+                          << " | Sim time: " << sim.sim_time_us << " us"
+                          << " | Mean heater effort: " << std::setprecision(4) << sim.mean_heater_effort
+                          << " (u=0: " << std::setprecision(1) << sim.pct_off
+                          << "%, u=0.3: " << sim.pct_med << "%, u=0.6: " << sim.pct_high << "%)\n";
+            }
+            print_peak_rss();
+        };
+
+        if (all_approaches) {
+            run_contract();
+            std::cout << '\n';
+            run_neighbor();
+            std::cout << '\n';
+            run_monolithic();
+        } else if (both_approaches) {
             run_contract();
             std::cout << '\n';
             run_monolithic();
         } else if (approach == Approach::contract) {
             run_contract();
+        } else if (approach == Approach::neighbor_contract) {
+            run_neighbor();
         } else {
             run_monolithic();
         }

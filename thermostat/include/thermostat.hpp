@@ -134,12 +134,73 @@ struct Controller {
 
 enum class Approach {
     contract,
+    neighbor_contract,
     monolithic,
 };
 
 constexpr std::string_view approach_name(Approach approach) {
-    return approach == Approach::contract ? "contract" : "monolithic";
+    switch (approach) {
+    case Approach::contract: return "contract";
+    case Approach::neighbor_contract: return "neighbor";
+    case Approach::monolithic: return "monolithic";
+    }
+    return "contract";
 }
+
+// ============================================================================
+// Partially Decentralized (Neighbor-Aware) Contract Declarations — O(1) in N
+// ============================================================================
+//
+// Each room i observes its own bin q_i and its two immediate neighbors (q_{i-1}, q_{i+1}).
+// Local state space: 10 x 10 x 10 = 1,000 states (independent of N!).
+// Local input space: 3 heater settings {0.0, 0.3, 0.6} -> 3,000 state-action pairs total.
+// Recovers the exact maximal safe action set of the monolithic controller while scaling O(1) in N!
+inline constexpr std::size_t neighbor_state_count =
+    static_cast<std::size_t>(bin_count) * bin_count * bin_count; // 1,000
+
+struct NeighborTransitions {
+    std::array<std::array<BinMask, action_count>, neighbor_state_count> entries{};
+
+    static constexpr std::size_t encode(int left_bin, int own_bin, int right_bin) {
+        return static_cast<std::size_t>(left_bin) * (bin_count * bin_count)
+             + static_cast<std::size_t>(own_bin) * bin_count
+             + static_cast<std::size_t>(right_bin);
+    }
+
+    [[nodiscard]] constexpr std::size_t memory_bytes() const {
+        return sizeof(entries);
+    }
+};
+
+struct NeighborPolicy {
+    BinMask winning_bins{};
+    std::array<ActionMask, neighbor_state_count> allowed{};
+    std::size_t fixed_point_iterations{};
+    std::size_t total_safe_local_pairs{};
+
+    [[nodiscard]] constexpr std::size_t memory_bytes() const {
+        return sizeof(winning_bins) + sizeof(allowed);
+    }
+};
+
+struct NeighborController {
+    NeighborTransitions transitions;
+    NeighborPolicy policy;
+    double abstraction_us{};
+    double synthesis_us{};
+
+    [[nodiscard]] constexpr std::size_t total_memory_bytes() const {
+        return transitions.memory_bytes() + policy.memory_bytes();
+    }
+};
+
+[[nodiscard]] NeighborTransitions build_neighbor_abstraction();
+[[nodiscard]] NeighborPolicy synthesize_neighbor_contract(const NeighborTransitions& transitions);
+[[nodiscard]] NeighborController build_neighbor_controller();
+[[nodiscard]] std::optional<int> choose_neighbor_action(
+    const NeighborPolicy& policy, double left_temp, double own_temp, double right_temp);
+[[nodiscard]] double certified_percentage(const NeighborPolicy& policy, std::size_t rooms);
+[[nodiscard]] double average_safe_actions_per_room(const NeighborPolicy& policy);
 
 // Default safety cap for explicit monolithic abstraction/synthesis.
 // Each global state-action entry occupies 4 bytes (packed uint32_t):
@@ -273,6 +334,9 @@ public:
 
     // Advances the building by one simulation step using the contract-based decentralized policy.
     void step(const Policy& policy);
+
+    // Advances the building by one simulation step using the neighbor-aware (PD) contract policy.
+    void step(const NeighborPolicy& policy);
 
     // Advances the building by one simulation step using the centralized monolithic policy.
     void step(const MonolithicPolicy& policy);

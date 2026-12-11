@@ -66,6 +66,42 @@ void Building::step(const Policy& policy) {
     ++tick_;
 }
 
+// Advances the entire building by one simulation step using the neighbor-aware (PD) contract policy.
+void Building::step(const NeighborPolicy& policy) {
+    const std::size_t count = current_.size();
+    constexpr double alpha = static_cast<double>(neighbor_weight) / coefficient_scale; // 0.450
+    constexpr double beta = static_cast<double>(outside_weight) / coefficient_scale;   // 0.045
+    constexpr double gamma = static_cast<double>(heater_weight) / coefficient_scale;  // 0.090
+
+    double step_effort = 0.0;
+    for (std::size_t room = 0; room < count; ++room) {
+        const std::size_t left = (room == 0) ? count - 1 : room - 1;
+        const std::size_t right = (room + 1 == count) ? 0 : room + 1;
+        const double own = current_[room];
+
+        // Partially decentralized control: room i observes only (T_{i-1}, T_i, T_{i+1})!
+        const auto action = choose_neighbor_action(policy, current_[left], own, current_[right]);
+        if (!action) {
+            throw std::runtime_error("The neighbor-aware contract controller has no safe action.");
+        }
+        last_actions_[room] = *action;
+        const double u = heater_setting(*action);
+        step_effort += u;
+
+        next_[room] = own + alpha * (current_[left] + current_[right] - 2.0 * own)
+                      + beta * (outside_temperature - own)
+                      + gamma * (heater_temperature - own) * u;
+
+        if (!(min_temperature <= next_[room] && next_[room] <= max_temperature)) {
+            throw std::runtime_error("A room left the comfort zone.");
+        }
+    }
+
+    current_.swap(next_);
+    cumulative_heater_effort_ += step_effort;
+    ++tick_;
+}
+
 // Advances the entire building by one simulation step using the centralized monolithic policy.
 void Building::step(const MonolithicPolicy& policy) {
     const std::size_t count = current_.size();
