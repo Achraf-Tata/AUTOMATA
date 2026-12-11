@@ -85,9 +85,9 @@ constexpr const char* profiles[] = {
 };
 
 constexpr const char* approach_labels[] = {
-    "Contract-Based (TD, Zero-Comm)",
-    "Contract-Based (PD, Maximal Set)",
-    "Naive Monolithic (Centralized)",
+    "Contract TD (Zero-Comm)",
+    "Contract PD (Maximal)",
+    "Naive Monolithic",
 };
 
 constexpr ImVec4 pd_teal_color = ImVec4(0.055f, 0.455f, 0.565f, 1.0f); // Teal blue #0E7490
@@ -350,10 +350,10 @@ void draw_grouped_bar_chart(const char* title,
     ImGui::Dummy(ImVec2(width, height));
 
     auto* draw = ImGui::GetWindowDrawList();
-    const float left = origin.x + 62.0f;
-    const float right = origin.x + width - 18.0f;
-    const float top = origin.y + 22.0f;
-    const float bottom = origin.y + height - 28.0f;
+    const float left = origin.x + 76.0f;
+    const float right = origin.x + width - 20.0f;
+    const float top = origin.y + 28.0f;
+    const float bottom = origin.y + height - 34.0f;
 
     draw->AddRectFilled(ImVec2(left, top), ImVec2(right, bottom), IM_COL32(250, 248, 245, 255), 6.0f);
 
@@ -426,17 +426,17 @@ void draw_grouped_bar_chart(const char* title,
                 const std::string comb = std::string(vbuf) + " (PD=Mono)";
                 const float tw = ImGui::CalcTextSize(comb.c_str()).x;
                 const float pair_mid = bx0 + bar_w + gap * 0.5f;
-                draw->AddText(ImVec2(pair_mid - tw * 0.5f, by0 - 16.0f), txt_cols[1], comb.c_str());
+                draw->AddText(ImVec2(pair_mid - tw * 0.5f, by0 - 20.0f), txt_cols[1], comb.c_str());
             } else {
                 char vbuf[32];
                 std::snprintf(vbuf, sizeof(vbuf), value_fmt, vals[b]);
                 const float tw = ImGui::CalcTextSize(vbuf).x;
-                draw->AddText(ImVec2(bx0 + (bar_w - tw) * 0.5f, by0 - 16.0f), txt_cols[b], vbuf);
+                draw->AddText(ImVec2(bx0 + (bar_w - tw) * 0.5f, by0 - 20.0f), txt_cols[b], vbuf);
             }
         }
 
         const float ltw = ImGui::CalcTextSize(it.label.c_str()).x;
-        draw->AddText(ImVec2(cx - ltw * 0.5f, bottom + 6.0f), IM_COL32(75, 70, 65, 255), it.label.c_str());
+        draw->AddText(ImVec2(cx - ltw * 0.5f, bottom + 7.0f), IM_COL32(75, 70, 65, 255), it.label.c_str());
 
         if (mouse.x >= x_start && mouse.x <= x_start + total_w && mouse.y >= top && mouse.y <= bottom) {
             char b0[32], b1[32], b2[32];
@@ -452,9 +452,9 @@ void draw_grouped_bar_chart(const char* title,
         }
     }
 
-    draw->AddText(ImVec2(left + 6.0f, origin.y + 2.0f), IM_COL32(19, 78, 63, 255), "Green: Contract TD");
-    draw->AddText(ImVec2(left + 165.0f, origin.y + 2.0f), IM_COL32(14, 116, 144, 255), "Teal: Contract PD");
-    draw->AddText(ImVec2(left + 315.0f, origin.y + 2.0f), IM_COL32(184, 58, 45, 255), "Red: Monolithic");
+    draw->AddText(ImVec2(left + 6.0f, origin.y + 3.0f), IM_COL32(19, 78, 63, 255), "Green: Contract TD");
+    draw->AddText(ImVec2(left + 205.0f, origin.y + 3.0f), IM_COL32(14, 116, 144, 255), "Teal: Contract PD");
+    draw->AddText(ImVec2(left + 385.0f, origin.y + 3.0f), IM_COL32(184, 58, 45, 255), "Red: Monolithic");
 }
 
 // Draws the Contract-Based 10-bin reachability & policy proof chart using ImDrawList.
@@ -463,14 +463,14 @@ void draw_contract_reachability_chart(const Controller& controller,
                                       const Fonts& fonts) {
     const auto origin = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x;
-    const float height = 165.0f;
+    const float height = 182.0f;
     ImGui::Dummy(ImVec2(width, height));
 
     auto* draw = ImGui::GetWindowDrawList();
-    const float left = origin.x + 48.0f;
+    const float left = origin.x + 58.0f;
     const float right = origin.x + width - 14.0f;
-    const float top = origin.y + 18.0f;
-    const float bottom = origin.y + height - 28.0f;
+    const float top = origin.y + 24.0f;
+    const float bottom = origin.y + height - 30.0f;
 
     // Temperature range mapped vertically: [15.5, 23.0] C so unsafe overshoots are clearly visible!
     constexpr float t_min_vis = 15.5f;
@@ -558,10 +558,10 @@ void draw_contract_reachability_chart(const Controller& controller,
 
     // Concise legend above bars
     ImGui::PushFont(fonts.small_muted);
-    draw->AddText(ImVec2(left + 4.0f, origin.y + 1.0f), IM_COL32(19, 78, 63, 255),
-                  "Green: u = 0.3 (Safe inside [17, 22] °C)");
-    draw->AddText(ImVec2(left + 255.0f, origin.y + 1.0f), IM_COL32(184, 58, 45, 255),
-                  "Red: u = 0.0 / 0.6 (Exits safe band)   ·   Hover bars for exact bounds");
+    draw->AddText(ImVec2(left + 4.0f, origin.y + 2.0f), IM_COL32(19, 78, 63, 255),
+                  "Green: u = 0.3 (Safe)");
+    draw->AddText(ImVec2(left + 190.0f, origin.y + 2.0f), IM_COL32(184, 58, 45, 255),
+                  "Red: u = 0.0 / 0.6 (Unsafe)");
     ImGui::PopFont();
 }
 
@@ -583,10 +583,10 @@ void draw_log_scaling_chart(const char* title,
     ImGui::Dummy(ImVec2(width, height));
 
     auto* draw = ImGui::GetWindowDrawList();
-    const float left = origin.x + 56.0f;
-    const float right = origin.x + width - 14.0f;
-    const float top = origin.y + 18.0f;
-    const float bottom = origin.y + height - 26.0f;
+    const float left = origin.x + 70.0f;
+    const float right = origin.x + width - 16.0f;
+    const float top = origin.y + 26.0f;
+    const float bottom = origin.y + height - 32.0f;
 
     draw->AddRectFilled(ImVec2(left, top), ImVec2(right, bottom), IM_COL32(250, 248, 245, 255), 6.0f);
 
@@ -729,9 +729,9 @@ void draw_log_scaling_chart(const char* title,
     const std::string leg_pd = is_memory
         ? "Teal: PD (" + format_bytes_gui(static_cast<std::uint64_t>(pd_val)) + ")"
         : "Teal: PD (" + format_duration_us(pd_val) + ")";
-    draw->AddText(ImVec2(left + 6.0f, origin.y + 1.0f), IM_COL32(19, 78, 63, 255), leg_td.c_str());
-    draw->AddText(ImVec2(left + 175.0f, origin.y + 1.0f), IM_COL32(14, 116, 144, 255), leg_pd.c_str());
-    draw->AddText(ImVec2(left + 365.0f, origin.y + 1.0f), IM_COL32(184, 58, 45, 255),
+    draw->AddText(ImVec2(left + 6.0f, origin.y + 2.0f), IM_COL32(19, 78, 63, 255), leg_td.c_str());
+    draw->AddText(ImVec2(left + 225.0f, origin.y + 2.0f), IM_COL32(14, 116, 144, 255), leg_pd.c_str());
+    draw->AddText(ImVec2(left + 455.0f, origin.y + 2.0f), IM_COL32(184, 58, 45, 255),
                   "Red: Monolithic");
     (void)y_unit;
 }
@@ -1168,7 +1168,7 @@ public:
         ImGui::Spacing();
 
         // 3. Main Content Body (Allocates space for bottom footer)
-        const float footer_height = 84.0f;
+        const float footer_height = 92.0f;
         const float content_height = ImGui::GetContentRegionAvail().y - footer_height - 10.0f;
 
         if (ImGui::BeginChild("MainContentRegion", ImVec2(0.0f, content_height), false)) {
@@ -1675,21 +1675,16 @@ private:
     void draw_header() {
         auto* draw = ImGui::GetWindowDrawList();
         const auto cursor = ImGui::GetCursorScreenPos();
-        draw_thermometer_icon(draw, ImVec2(cursor.x, cursor.y + 4.0f), 32.0f, ImGui::GetColorU32(brand_green_color));
+        draw_thermometer_icon(draw, ImVec2(cursor.x, cursor.y + 3.0f), 36.0f, ImGui::GetColorU32(brand_green_color));
 
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 38.0f);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 44.0f);
         ImGui::PushFont(fonts_.title);
-        ImGui::TextUnformatted("Building thermostat");
+        ImGui::TextUnformatted("Building Thermostat");
         ImGui::PopFont();
-
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 38.0f);
-        ImGui::TextColored(text_muted_color, "%zu rooms in a ring  ·  Comfort range %d to %d °C  ·  %s",
-                           building_.temperatures().size(), min_temperature, max_temperature,
-                           approach_labels[approach_idx_]);
     }
 
     void draw_tabs() {
-        const float tab_h = 34.0f;
+        const float tab_h = 40.0f;
 
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 7.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
@@ -1715,11 +1710,47 @@ private:
             ImGui::PopStyleColor(5);
         };
 
-        tab_btn("Simulation", 0, 120.0f);
+        tab_btn("Simulation", 0, 140.0f);
         ImGui::SameLine(0.0f, 10.0f);
-        tab_btn("Controller", 1, 120.0f);
+        tab_btn("Controller", 1, 140.0f);
         ImGui::SameLine(0.0f, 10.0f);
-        tab_btn("Performance Comparison", 2, 200.0f);
+        tab_btn("Comparison", 2, 150.0f);
+
+        // Centralized Approach Selector right-aligned on the main navigation bar
+        const float combo_w = 270.0f;
+        const float lbl_w = ImGui::CalcTextSize("Approach:").x + 12.0f;
+        const float right_x = ImGui::GetWindowWidth() - 24.0f - combo_w - lbl_w;
+        if (right_x > ImGui::GetCursorPosX() + 20.0f) {
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(right_x);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextColored(text_muted_color, "Approach:");
+            ImGui::SameLine(0.0f, 10.0f);
+            ImGui::SetNextItemWidth(combo_w);
+            if (ImGui::Combo("##global-approach", &approach_idx_, approach_labels, IM_ARRAYSIZE(approach_labels))) {
+                setup_error_.clear();
+                error_.clear();
+                if (current_approach() == Approach::contract) {
+                    bench_ = contract_bench_;
+                } else if (current_approach() == Approach::neighbor_contract) {
+                    bench_ = pd_bench_;
+                } else {
+                    const std::size_t n = building_.temperatures().size();
+                    if (mono_controller_ && mono_controller_->policy.rooms == n) {
+                        bench_ = BenchmarkMetrics{mono_controller_->abstraction_us,
+                                                  mono_controller_->synthesis_us,
+                                                  mono_controller_->abstraction_us + mono_controller_->synthesis_us, 1};
+                    } else if (n <= 4) {
+                        refresh_active_benchmark(n);
+                    } else {
+                        pending_warn_rooms_ = n;
+                        pending_warn_apply_sim_ = false;
+                        pending_warn_initial_.clear();
+                        open_warning_popup_ = true;
+                    }
+                }
+            }
+        }
 
         ImGui::PopFont();
         ImGui::PopStyleVar(2);
@@ -1801,33 +1832,23 @@ private:
     }
 
     void draw_simulation_view() {
-        const float left_col_width = 310.0f;
+        const float left_col_width = 335.0f;
 
-        // --- Left Card: Initial Conditions & Big N Complexity Inspector ---
+        // --- Left Card: Building Setup ---
         ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
         ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 18.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 18.0f));
 
         if (ImGui::BeginChild("InitialConditionsCard", ImVec2(left_col_width, 0.0f), ImGuiChildFlags_Borders)) {
             ImGui::PushFont(fonts_.heading);
-            ImGui::TextUnformatted("Initial conditions");
+            ImGui::TextUnformatted("Building setup");
             ImGui::PopFont();
             ImGui::Spacing();
 
-            // Controller Approach Selector
-            ImGui::TextColored(text_muted_color, "Synthesis approach");
-            ImGui::SetNextItemWidth(-1.0f);
-            if (ImGui::Combo("##approach", &approach_idx_, approach_labels, IM_ARRAYSIZE(approach_labels))) {
-                setup_error_.clear();
-                error_.clear();
-                apply_setup();
-            }
-            ImGui::Spacing();
-
             // Starting temperatures dropdown
-            ImGui::TextColored(text_muted_color, "Starting temperatures");
+            ImGui::TextColored(text_muted_color, "Initial temperatures");
             ImGui::SetNextItemWidth(-1.0f);
             if (ImGui::Combo("##profile", &profile_, profiles, IM_ARRAYSIZE(profiles))) {
                 setup_error_.clear();
@@ -1869,7 +1890,7 @@ private:
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
             ImGui::PushFont(fonts_.body_bold);
-            if (ImGui::Button("Apply & reset", ImVec2(btn_w, 34.0f))) {
+            if (ImGui::Button("Apply & reset", ImVec2(btn_w, 38.0f))) {
                 apply_setup();
             }
             ImGui::PopFont();
@@ -1886,7 +1907,7 @@ private:
             ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
             ImGui::PushFont(fonts_.body_bold);
-            if (ImGui::Button("Certify", ImVec2(cert_w, 34.0f))) {
+            if (ImGui::Button("Certify", ImVec2(cert_w, 38.0f))) {
                 certify_size();
             }
             ImGui::PopFont();
@@ -1931,7 +1952,7 @@ private:
             ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 14.0f));
 
-            if (ImGui::BeginChild("PlotCard", ImVec2(0.0f, 214.0f), ImGuiChildFlags_Borders,
+            if (ImGui::BeginChild("PlotCard", ImVec2(0.0f, 224.0f), ImGuiChildFlags_Borders,
                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                 draw_temperature_history(history_, fonts_);
             }
@@ -1954,7 +1975,8 @@ private:
         ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f, 10.0f));
 
-        if (ImGui::BeginChild("ControlBarCard", ImVec2(0.0f, 54.0f), ImGuiChildFlags_Borders)) {
+        if (ImGui::BeginChild("ControlBarCard", ImVec2(0.0f, 60.0f), ImGuiChildFlags_Borders,
+                              ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
             ImGui::PushFont(fonts_.body_bold);
 
             // Run / Pause button (Green with contour)
@@ -1964,7 +1986,7 @@ private:
             ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.04f, 0.18f, 0.14f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
-            const bool run_clicked = ImGui::Button(running_ ? "  Pause  " : "   Run   ", ImVec2(96.0f, 32.0f));
+            const bool run_clicked = ImGui::Button(running_ ? "Pause" : "Run", ImVec2(104.0f, 36.0f));
             ImGui::PopStyleVar();
             ImGui::PopStyleColor(5);
             if (run_clicked) {
@@ -1983,7 +2005,7 @@ private:
             ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
             ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
-            if (ImGui::Button("Step", ImVec2(80.0f, 32.0f))) {
+            if (ImGui::Button("Step", ImVec2(88.0f, 36.0f))) {
                 error_.clear();
                 advance();
             }
@@ -2067,7 +2089,7 @@ private:
                 clipper.Begin(static_cast<int>(total_rooms));
                 while (clipper.Step()) {
                     for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 24.0f);
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 28.0f);
                         ImGui::TableNextColumn();
                         ImGui::Text("Room %d", i + 1);
 
@@ -2128,18 +2150,19 @@ private:
     void draw_footer_timings() {
         const auto origin = ImGui::GetCursorScreenPos();
         const float width = ImGui::GetContentRegionAvail().x;
-        const float height = 72.0f;
+        const float height = 82.0f;
 
         ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
         ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 10.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 12.0f));
 
-        if (ImGui::BeginChild("FooterTimingsCard", ImVec2(width, height), ImGuiChildFlags_Borders)) {
+        if (ImGui::BeginChild("FooterTimingsCard", ImVec2(width, height), ImGuiChildFlags_Borders,
+                              ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
             const float avail_w = ImGui::GetContentRegionAvail().x;
-            const float rebench_btn_w = 120.0f;
-            const float stats_w = avail_w - rebench_btn_w - 16.0f;
+            const float rebench_btn_w = 154.0f;
+            const float stats_w = avail_w - rebench_btn_w - 18.0f;
             const float col_w = stats_w / 4.0f;
 
             auto* draw = ImGui::GetWindowDrawList();
@@ -2209,7 +2232,7 @@ private:
             ImGui::EndGroup();
 
             // Re-benchmark button on the right (clean single line, zero text clipping)
-            ImGui::SetCursorScreenPos(ImVec2(child_pos.x + stats_w + 16.0f, child_pos.y + 8.0f));
+            ImGui::SetCursorScreenPos(ImVec2(child_pos.x + stats_w + 18.0f, child_pos.y + 8.0f));
             ImGui::PushStyleColor(ImGuiCol_Button, btn_light_color);
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, btn_light_hover);
             ImGui::PushStyleColor(ImGuiCol_ButtonActive, btn_light_active);
@@ -2217,7 +2240,7 @@ private:
             ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
             ImGui::PushFont(fonts_.body_bold);
-            if (ImGui::Button("Re-benchmark", ImVec2(rebench_btn_w, 34.0f))) {
+            if (ImGui::Button("Re-benchmark", ImVec2(rebench_btn_w, 38.0f))) {
                 try {
                     refresh_active_benchmark(certified_rooms_.value_or(building_.temperatures().size()));
                     setup_error_.clear();
@@ -2235,81 +2258,7 @@ private:
     }
 
     void draw_controller_view() {
-        const auto rooms = certified_rooms_.value_or(building_.temperatures().size());
         const auto pending_n = pending_room_count();
-
-        // --- Top Approach Switcher Bar inside Controller Tab (1-click switching!) ---
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
-        ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 9.0f));
-
-        if (ImGui::BeginChild("ControllerApproachBar", ImVec2(0.0f, 48.0f), ImGuiChildFlags_Borders,
-                              ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
-            ImGui::AlignTextToFramePadding();
-            ImGui::PushFont(fonts_.body_bold);
-            ImGui::TextColored(text_muted_color, "Inspect Controller:");
-            ImGui::PopFont();
-            ImGui::SameLine(0.0f, 12.0f);
-
-            const struct { const char* lbl; int idx; ImVec4 col; } pills[] = {
-                {"Contract PD (Maximal Set, O(1))", 1, pd_teal_color},
-                {"Contract TD (Zero-Comm, O(1))",   0, brand_green_color},
-                {"Naive Monolithic (Global)",       2, error_red_color},
-            };
-
-            ImGui::PushFont(fonts_.body_bold);
-            for (int p = 0; p < 3; ++p) {
-                if (p > 0) ImGui::SameLine(0.0f, 8.0f);
-                const bool active = (approach_idx_ == pills[p].idx);
-                if (active) {
-                    ImGui::PushStyleColor(ImGuiCol_Button, pills[p].col);
-                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pills[p].col);
-                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, pills[p].col);
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
-                } else {
-                    ImGui::PushStyleColor(ImGuiCol_Button, btn_light_color);
-                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, btn_light_hover);
-                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, btn_light_active);
-                    ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
-                }
-                if (ImGui::Button(pills[p].lbl, ImVec2(0.0f, 28.0f))) {
-                    if (approach_idx_ != pills[p].idx) {
-                        approach_idx_ = pills[p].idx;
-                        setup_error_.clear();
-                        error_.clear();
-                        if (current_approach() == Approach::contract) {
-                            bench_ = contract_bench_;
-                        } else if (current_approach() == Approach::neighbor_contract) {
-                            bench_ = pd_bench_;
-                        } else {
-                            // If monolithic already matches current building rooms, display immediately!
-                            const std::size_t n = building_.temperatures().size();
-                            if (mono_controller_ && mono_controller_->policy.rooms == n) {
-                                bench_ = BenchmarkMetrics{mono_controller_->abstraction_us,
-                                                          mono_controller_->synthesis_us,
-                                                          mono_controller_->abstraction_us + mono_controller_->synthesis_us, 1};
-                            } else if (n <= 4) {
-                                refresh_active_benchmark(n);
-                            } else {
-                                pending_warn_rooms_ = n;
-                                pending_warn_apply_sim_ = false;
-                                pending_warn_initial_.clear();
-                                open_warning_popup_ = true;
-                            }
-                        }
-                    }
-                }
-                ImGui::PopStyleColor(4);
-            }
-            ImGui::PopFont();
-        }
-        ImGui::EndChild();
-        ImGui::PopStyleVar(3);
-        ImGui::PopStyleColor(2);
-
-        ImGui::Dummy(ImVec2(0.0f, 8.0f));
 
         if (current_approach() == Approach::contract) {
             // --- CONTRACT TD (TOTALLY DECENTRALIZED) CONTROLLER VIEW ---
@@ -2317,9 +2266,9 @@ private:
             ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
             ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 12.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 14.0f));
 
-            if (ImGui::BeginChild("ContractVisualCard", ImVec2(0.0f, 214.0f), ImGuiChildFlags_Borders,
+            if (ImGui::BeginChild("ContractVisualCard", ImVec2(0.0f, 246.0f), ImGuiChildFlags_Borders,
                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                 ImGui::PushFont(fonts_.heading);
                 ImGui::TextUnformatted("Contract TD - 10-Bin Reachability");
@@ -2350,12 +2299,12 @@ private:
                                                           | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
                                                           | ImGuiTableFlags_SizingStretchSame,
                                       ImVec2(0.0f, 0.0f))) {
-                    ImGui::TableSetupColumn("Bin", ImGuiTableColumnFlags_WidthFixed, 64.0f);
-                    ImGui::TableSetupColumn("Range (°C)", ImGuiTableColumnFlags_WidthFixed, 118.0f);
+                    ImGui::TableSetupColumn("Bin", ImGuiTableColumnFlags_WidthFixed, 78.0f);
+                    ImGui::TableSetupColumn("Range (°C)", ImGuiTableColumnFlags_WidthFixed, 138.0f);
                     ImGui::TableSetupColumn("u = 0.0 (Off) -> Next");
                     ImGui::TableSetupColumn("u = 0.3 (Med) -> Next");
                     ImGui::TableSetupColumn("u = 0.6 (High) -> Next");
-                    ImGui::TableSetupColumn("Safe Policy", ImGuiTableColumnFlags_WidthFixed, 112.0f);
+                    ImGui::TableSetupColumn("Safe Policy", ImGuiTableColumnFlags_WidthFixed, 128.0f);
                     ImGui::TableSetupScrollFreeze(0, 1);
 
                     ImGui::PushFont(fonts_.body_bold);
@@ -2365,7 +2314,7 @@ private:
                     for (int bin = 0; bin < bin_count; ++bin) {
                         const double lower = min_temperature + static_cast<double>(bin) / bins_per_degree;
                         const double upper = lower + 1.0 / bins_per_degree;
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 24.0f);
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 28.0f);
                         ImGui::TableNextColumn();
                         ImGui::Text("Bin %d", bin);
                         ImGui::TableNextColumn();
@@ -2417,21 +2366,21 @@ private:
             ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 12.0f));
 
-            if (ImGui::BeginChild("PDHeatmapCard", ImVec2(0.0f, 248.0f), ImGuiChildFlags_Borders,
+            if (ImGui::BeginChild("PDHeatmapCard", ImVec2(0.0f, 274.0f), ImGuiChildFlags_Borders,
                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                 ImGui::PushFont(fonts_.heading);
                 ImGui::TextUnformatted("Contract PD - Maximal Safe Action Set");
                 ImGui::PopFont();
                 ImGui::Dummy(ImVec2(0.0f, 4.0f));
 
-                const float cell = 16.5f;
+                const float cell = 18.0f;
                 const float map_size = cell * static_cast<float>(bin_count);
                 const auto map_origin = ImGui::GetCursorScreenPos();
-                const float grid_x = map_origin.x + 54.0f;
+                const float grid_x = map_origin.x + 68.0f;
                 const float grid_y = map_origin.y + 2.0f;
 
                 ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-                if (ImGui::BeginChild("PDHeatmapLeft", ImVec2(map_size + 68.0f, map_size + 26.0f), false,
+                if (ImGui::BeginChild("PDHeatmapLeft", ImVec2(map_size + 82.0f, map_size + 30.0f), false,
                                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                     auto* draw = ImGui::GetWindowDrawList();
                     const ImVec2 mouse = ImGui::GetMousePos();
@@ -2481,7 +2430,7 @@ private:
 
                 ImGui::SameLine(0.0f, 22.0f);
 
-                if (ImGui::BeginChild("PDHeatmapRight", ImVec2(0.0f, map_size + 26.0f), false,
+                if (ImGui::BeginChild("PDHeatmapRight", ImVec2(0.0f, map_size + 30.0f), false,
                                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                     ImGui::PushFont(fonts_.body_bold);
                     ImGui::Text("Safe Actions: %.2f / 3 per room (%.1f%%)", avg_local, 100.0 * avg_local / 3.0);
@@ -2583,7 +2532,7 @@ private:
                                                 : pd_hot_idx_.size();
 
                     ImGuiListClipper clipper;
-                    clipper.Begin(static_cast<int>(row_count), 24.0f);
+                    clipper.Begin(static_cast<int>(row_count), 28.0f);
                     while (clipper.Step()) {
                         for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
                             const std::size_t idx = (pd_table_filter_ == 0) ? static_cast<std::size_t>(row)
@@ -2596,7 +2545,7 @@ private:
                             const ActionMask mask = npol.allowed[idx];
                             const bool is_live = live_triples[idx];
 
-                            ImGui::TableNextRow(ImGuiTableRowFlags_None, 24.0f);
+                            ImGui::TableNextRow(ImGuiTableRowFlags_None, 28.0f);
                             if (is_live) {
                                 ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, IM_COL32(234, 243, 232, 255));
                             }
@@ -2667,21 +2616,21 @@ private:
             ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 12.0f));
 
-            if (ImGui::BeginChild("MonoHeatmapCard", ImVec2(0.0f, 248.0f), ImGuiChildFlags_Borders,
+            if (ImGui::BeginChild("MonoHeatmapCard", ImVec2(0.0f, 274.0f), ImGuiChildFlags_Borders,
                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                 ImGui::PushFont(fonts_.heading);
-                ImGui::Text("Naive Monolithic Controller - 2D Maximal Safe Set Slice (N = %zu, %zu States)", pol.rooms, pol.state_count);
+                ImGui::Text("Naive Monolithic - 2D Slice (N = %zu, %zu States)", pol.rooms, pol.state_count);
                 ImGui::PopFont();
                 ImGui::Dummy(ImVec2(0.0f, 4.0f));
 
-                const float cell = 16.5f;
+                const float cell = 18.0f;
                 const float map_size = cell * static_cast<float>(bin_count);
                 const auto map_origin = ImGui::GetCursorScreenPos();
-                const float grid_x = map_origin.x + 54.0f;
+                const float grid_x = map_origin.x + 68.0f;
                 const float grid_y = map_origin.y + 2.0f;
 
                 ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-                if (ImGui::BeginChild("HeatmapLeft", ImVec2(map_size + 68.0f, map_size + 26.0f), false,
+                if (ImGui::BeginChild("HeatmapLeft", ImVec2(map_size + 82.0f, map_size + 30.0f), false,
                                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                     auto* draw = ImGui::GetWindowDrawList();
                     const ImVec2 mouse = ImGui::GetMousePos();
@@ -2743,7 +2692,7 @@ private:
 
                 ImGui::SameLine(0.0f, 22.0f);
 
-                if (ImGui::BeginChild("HeatmapRight", ImVec2(0.0f, map_size + 26.0f), false,
+                if (ImGui::BeginChild("HeatmapRight", ImVec2(0.0f, map_size + 30.0f), false,
                                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
                     ImGui::PushFont(fonts_.body_bold);
                     ImGui::Text("Safe Actions: %.2f / %zu (%.1f%%)", avg_safe, pol.action_count_global, perm_pct);
@@ -2838,12 +2787,12 @@ private:
                                                 : pol.state_count;
 
                     if (mono_scroll_to_live_ && live_state && !mono_filter_boundary_only_) {
-                        ImGui::SetScrollY(static_cast<float>(*live_state) * 24.0f);
+                        ImGui::SetScrollY(static_cast<float>(*live_state) * 28.0f);
                         mono_scroll_to_live_ = false;
                     }
 
                     ImGuiListClipper clipper;
-                    clipper.Begin(static_cast<int>(row_count), 24.0f);
+                    clipper.Begin(static_cast<int>(row_count), 28.0f);
                     while (clipper.Step()) {
                         for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
                             const std::size_t s = mono_filter_boundary_only_
@@ -2861,7 +2810,7 @@ private:
                                 sets_str += "R" + std::to_string(ri + 1) + ":" + format_action_mask_set(rmasks[ri]);
                             }
 
-                            ImGui::TableNextRow(ImGuiTableRowFlags_None, 24.0f);
+                            ImGui::TableNextRow(ImGuiTableRowFlags_None, 28.0f);
                             if (is_live) {
                                 ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, IM_COL32(234, 243, 232, 255));
                             }
@@ -2902,57 +2851,54 @@ private:
         const double pd_tot = std::max(pd_bench_.total_us, 1e-4);
         const double pd_bytes = static_cast<double>(neighbor_controller_.total_memory_bytes());
         const double pd_avg_local = average_safe_actions_per_room(neighbor_controller_.policy);
-        const bool n5_ready = comp_entries_[5].measured;
         const bool bg_busy = bench_worker_running_.load(std::memory_order_relaxed);
+        if (selected_stat_ > 3) selected_stat_ = 0;
 
-        // --- Top Selector Bar: Choose a Stat to Compare (Clean, Zero Scrollbar) ---
+        // --- Top Selector Bar (4 Core Comparison Metrics) ---
         ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
         ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 12.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 14.0f));
 
-        if (ImGui::BeginChild("StatSelectorBar", ImVec2(0.0f, 92.0f), ImGuiChildFlags_Borders,
+        if (ImGui::BeginChild("StatSelectorBar", ImVec2(0.0f, 106.0f), ImGuiChildFlags_Borders,
                               ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
             ImGui::PushFont(fonts_.heading);
             ImGui::TextUnformatted("Performance Comparison");
             ImGui::PopFont();
 
             if (bg_busy) {
-                ImGui::SameLine(0.0f, 14.0f);
+                ImGui::SameLine(0.0f, 16.0f);
                 ImGui::AlignTextToFramePadding();
                 ImGui::TextColored(pd_teal_color, "Measuring N=5...");
             }
 
             ImGui::SameLine();
-            ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 180.0f);
+            ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 210.0f);
             ImGui::BeginDisabled(bg_busy);
             ImGui::PushStyleColor(ImGuiCol_Button, brand_green_color);
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, brand_green_hover);
             ImGui::PushStyleColor(ImGuiCol_ButtonActive, brand_green_active);
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
             ImGui::PushFont(fonts_.body_bold);
-            if (ImGui::Button("Re-run (N=3..5)", ImVec2(162.0f, 28.0f))) {
+            if (ImGui::Button("Re-run (N=3..5)", ImVec2(190.0f, 34.0f))) {
                 start_live_benchmark_async(false);
             }
             ImGui::PopFont();
             ImGui::PopStyleColor(4);
             ImGui::EndDisabled();
 
-            ImGui::Dummy(ImVec2(0.0f, 4.0f));
+            ImGui::Dummy(ImVec2(0.0f, 6.0f));
 
             constexpr const char* stat_pills[] = {
                 "Synthesis Time",
                 "Memory (RAM)",
                 "Permissiveness",
-                "Energy",
-                "Online Latency",
-                "State Compare",
                 "Summary",
             };
             ImGui::PushFont(fonts_.body_bold);
             for (int idx = 0; idx < static_cast<int>(IM_ARRAYSIZE(stat_pills)); ++idx) {
-                if (idx > 0) ImGui::SameLine(0.0f, 8.0f);
+                if (idx > 0) ImGui::SameLine(0.0f, 10.0f);
                 const bool active = (selected_stat_ == idx);
                 if (active) {
                     ImGui::PushStyleColor(ImGuiCol_Button, brand_green_color);
@@ -2965,7 +2911,7 @@ private:
                     ImGui::PushStyleColor(ImGuiCol_ButtonActive, btn_light_active);
                     ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
                 }
-                if (ImGui::Button(stat_pills[idx], ImVec2(0.0f, 28.0f))) {
+                if (ImGui::Button(stat_pills[idx], ImVec2(0.0f, 34.0f))) {
                     selected_stat_ = idx;
                 }
                 ImGui::PopStyleColor(4);
@@ -2983,25 +2929,25 @@ private:
         ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 14.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22.0f, 16.0f));
 
         if (ImGui::BeginChild("StatDetailCard", ImVec2(0.0f, ImGui::GetContentRegionAvail().y), ImGuiChildFlags_Borders,
                               ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
             if (selected_stat_ == 0) {
                 // STAT 0: OFFLINE SYNTHESIS TIME
                 draw_log_scaling_chart("Offline Synthesis Time",
-                                       "us", comp_entries_, c_tot, pd_tot, false, fonts_, 215.0f);
-                ImGui::Dummy(ImVec2(0.0f, 8.0f));
+                                       "us", comp_entries_, c_tot, pd_tot, false, fonts_, 235.0f);
+                ImGui::Dummy(ImVec2(0.0f, 10.0f));
 
                 if (ImGui::BeginTable("TimeStatTable", 6,
                                       ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
                                       | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
                                       | ImGuiTableFlags_SizingStretchProp,
                                       ImVec2(0.0f, 0.0f))) {
-                    ImGui::TableSetupColumn("N", ImGuiTableColumnFlags_WidthStretch, 0.50f);
+                    ImGui::TableSetupColumn("N", ImGuiTableColumnFlags_WidthStretch, 0.48f);
                     ImGui::TableSetupColumn("Contract TD", ImGuiTableColumnFlags_WidthStretch, 0.95f);
                     ImGui::TableSetupColumn("Contract PD", ImGuiTableColumnFlags_WidthStretch, 0.95f);
-                    ImGui::TableSetupColumn("Monolithic", ImGuiTableColumnFlags_WidthStretch, 1.15f);
+                    ImGui::TableSetupColumn("Monolithic", ImGuiTableColumnFlags_WidthStretch, 1.20f);
                     ImGui::TableSetupColumn("TD Speedup", ImGuiTableColumnFlags_WidthStretch, 0.90f);
                     ImGui::TableSetupColumn("PD Speedup", ImGuiTableColumnFlags_WidthStretch, 0.90f);
                     ImGui::TableSetupScrollFreeze(0, 1);
@@ -3019,7 +2965,7 @@ private:
                     };
 
                     for (std::size_t n : {3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 10ULL}) {
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 25.0f);
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 29.0f);
                         const bool meas = (n < comp_entries_.size() && comp_entries_[n].measured);
                         ImGui::TableNextColumn();
                         ImGui::PushFont(fonts_.body_bold);
@@ -3057,8 +3003,8 @@ private:
             } else if (selected_stat_ == 1) {
                 // STAT 1: MEMORY FOOTPRINT (RAM)
                 draw_log_scaling_chart("Controller Memory Footprint",
-                                       "B", comp_entries_, 72.0, pd_bytes, true, fonts_, 215.0f);
-                ImGui::Dummy(ImVec2(0.0f, 8.0f));
+                                       "B", comp_entries_, 72.0, pd_bytes, true, fonts_, 235.0f);
+                ImGui::Dummy(ImVec2(0.0f, 10.0f));
 
                 if (ImGui::BeginTable("MemStatTable", 5,
                                       ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
@@ -3076,7 +3022,7 @@ private:
                     ImGui::PopFont();
 
                     for (std::size_t n : {3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 10ULL}) {
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 25.0f);
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 29.0f);
                         const auto est = estimate_monolithic_complexity(n);
                         ImGui::TableNextColumn();
                         ImGui::PushFont(fonts_.body_bold);
@@ -3117,8 +3063,8 @@ private:
                                      c_perm, pd_perm, m_perm, meas});
                 }
                 draw_grouped_bar_chart("Global Safe Action Permissiveness (% of 3^N)",
-                                       "", items, 0.0, 106.0, "%.1f%%", std::nullopt, fonts_, 210.0f);
-                ImGui::Dummy(ImVec2(0.0f, 8.0f));
+                                       "", items, 0.0, 100.0, "%.0f%%", std::nullopt, fonts_, 235.0f);
+                ImGui::Dummy(ImVec2(0.0f, 10.0f));
 
                 if (ImGui::BeginTable("PermStatTable", 5,
                                       ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
@@ -3136,7 +3082,7 @@ private:
                     ImGui::PopFont();
 
                     for (std::size_t n : {3ULL, 4ULL, 5ULL, 6ULL}) {
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 26.0f);
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 30.0f);
                         ImGui::TableNextColumn();
                         ImGui::PushFont(fonts_.body_bold);
                         ImGui::Text("%zu", n);
@@ -3164,273 +3110,10 @@ private:
                     }
                     ImGui::EndTable();
                 }
-            } else if (selected_stat_ == 3) {
-                // STAT 3: CLOSED-LOOP HEATER ENERGY
-                constexpr const char* e_pills[] = {"All Profiles", "Warm", "Ramp", "Alternating", "Cold"};
-                for (int m = 0; m < 5; ++m) {
-                    if (m > 0) ImGui::SameLine(0.0f, 6.0f);
-                    const bool active = (energy_view_mode_ == m);
-                    if (active) {
-                        ImGui::PushStyleColor(ImGuiCol_Button, pd_teal_color);
-                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
-                    } else {
-                        ImGui::PushStyleColor(ImGuiCol_Button, btn_light_color);
-                        ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
-                    }
-                    if (ImGui::SmallButton(e_pills[m])) energy_view_mode_ = m;
-                    ImGui::PopStyleColor(2);
-                }
-                ImGui::Dummy(ImVec2(0.0f, 4.0f));
-
-                const double u_floor = 0.045 * 18.0 / (0.090 * 33.0);
-                const std::size_t ref_n = comp_entries_[5].measured ? 5 : 4;
-                std::vector<BarSeriesItem> items;
-                std::string chart_title;
-
-                if (energy_view_mode_ == 0) {
-                    chart_title = "Mean Heater Power (N = " + std::to_string(ref_n) + ", 100 Ticks)";
-                    const int p_order[4] = {warm, ramp, alternating, cold};
-                    const char* p_names[4] = {"Warm (22 °C)", "Ramp", "Alternating", "Cold (17 °C)"};
-                    for (int idx = 0; idx < 4; ++idx) {
-                        const auto& ps = comp_entries_[ref_n].profiles[static_cast<std::size_t>(p_order[idx])];
-                        items.push_back({p_names[idx], ps.td_mean_u, ps.pd_mean_u, ps.mono_mean_u, true});
-                    }
-                } else {
-                    const int p_map[4] = {warm, ramp, alternating, cold};
-                    const char* p_titles[4] = {"Warm (22 °C)", "Ramp", "Alternating", "Cold (17 °C)"};
-                    const int sel_p = p_map[energy_view_mode_ - 1];
-                    chart_title = std::string("Mean Heater Power - ") + p_titles[energy_view_mode_ - 1];
-                    for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
-                        const bool meas = comp_entries_[n].measured;
-                        const auto& ps = comp_entries_[meas ? n : 4].profiles[static_cast<std::size_t>(sel_p)];
-                        items.push_back({"N = " + std::to_string(n), ps.td_mean_u, ps.pd_mean_u, ps.mono_mean_u, meas});
-                    }
-                }
-
-                draw_grouped_bar_chart(chart_title.c_str(), "u", items, 0.250, 0.320, "%.3f",
-                                       std::make_pair(u_floor, "Floor u_eq = 0.2727"), fonts_, 200.0f);
-                ImGui::Dummy(ImVec2(0.0f, 6.0f));
-
-                if (ImGui::BeginTable("EnergyStatTable", 5,
-                                      ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
-                                      | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
-                                      | ImGuiTableFlags_SizingStretchProp,
-                                      ImVec2(0.0f, 0.0f))) {
-                    ImGui::TableSetupColumn("Profile", ImGuiTableColumnFlags_WidthStretch, 1.15f);
-                    ImGui::TableSetupColumn("Contract TD", ImGuiTableColumnFlags_WidthStretch, 0.85f);
-                    ImGui::TableSetupColumn("Contract PD", ImGuiTableColumnFlags_WidthStretch, 0.85f);
-                    ImGui::TableSetupColumn("Monolithic", ImGuiTableColumnFlags_WidthStretch, 0.85f);
-                    ImGui::TableSetupColumn("Energy Savings", ImGuiTableColumnFlags_WidthStretch, 0.85f);
-                    ImGui::TableSetupScrollFreeze(0, 1);
-                    ImGui::PushFont(fonts_.body_bold);
-                    ImGui::TableHeadersRow();
-                    ImGui::PopFont();
-
-                    const int p_order[4] = {warm, ramp, alternating, cold};
-                    const char* p_names[4] = {"Warm (22 °C)", "Ramp (17-22 °C)", "Alternating (17/22 °C)", "Cold (17 °C)"};
-                    for (int idx = 0; idx < 4; ++idx) {
-                        const auto& ps = comp_entries_[ref_n].profiles[static_cast<std::size_t>(p_order[idx])];
-                        const double saving = 100.0 * (ps.td_mean_u - ps.pd_mean_u) / std::max(ps.td_mean_u, 1e-9);
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 24.0f);
-                        ImGui::TableNextColumn(); ImGui::PushFont(fonts_.body_bold); ImGui::Text("%s", p_names[idx]); ImGui::PopFont();
-                        ImGui::TableNextColumn(); ImGui::Text("%.4f", ps.td_mean_u);
-                        ImGui::TableNextColumn(); ImGui::TextColored(pd_teal_color, "%.4f", ps.pd_mean_u);
-                        ImGui::TableNextColumn(); ImGui::Text("%.4f", ps.mono_mean_u);
-                        ImGui::TableNextColumn(); ImGui::PushFont(fonts_.body_bold); ImGui::TextColored(success_green_color, "-%.1f%%", saving); ImGui::PopFont();
-                    }
-                    ImGui::EndTable();
-                }
-            } else if (selected_stat_ == 4) {
-                // STAT 4: ONLINE SIMULATION LATENCY
-                std::vector<BarSeriesItem> items;
-                double max_us = 6.0;
-                for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
-                    const bool meas = comp_entries_[n].measured;
-                    double cs = 0.0, pds = 0.0, ms = 0.0;
-                    if (meas) {
-                        for (int p = 0; p < 4; ++p) {
-                            cs += comp_entries_[n].profiles[p].td_sim_us;
-                            pds += comp_entries_[n].profiles[p].pd_sim_us;
-                            ms += comp_entries_[n].profiles[p].mono_sim_us;
-                        }
-                        cs *= 0.25; pds *= 0.25; ms *= 0.25;
-                    }
-                    max_us = std::max({max_us, cs * 1.25, pds * 1.25, ms * 1.25});
-                    items.push_back({"N = " + std::to_string(n), cs, pds, ms, meas});
-                }
-                draw_grouped_bar_chart("Online Latency (100 Ticks, µs)",
-                                       "µs", items, 0.0, max_us, "%.2f", std::nullopt, fonts_, 210.0f);
-                ImGui::Dummy(ImVec2(0.0f, 8.0f));
-
-                if (ImGui::BeginTable("OnlineStatTable", 4,
-                                      ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
-                                      | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
-                                      | ImGuiTableFlags_SizingStretchProp,
-                                      ImVec2(0.0f, 0.0f))) {
-                    ImGui::TableSetupColumn("N", ImGuiTableColumnFlags_WidthStretch, 0.65f);
-                    ImGui::TableSetupColumn("Contract TD", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-                    ImGui::TableSetupColumn("Contract PD", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-                    ImGui::TableSetupColumn("Monolithic", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-                    ImGui::TableSetupScrollFreeze(0, 1);
-                    ImGui::PushFont(fonts_.body_bold);
-                    ImGui::TableHeadersRow();
-                    ImGui::PopFont();
-
-                    for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 26.0f);
-                        ImGui::TableNextColumn(); ImGui::PushFont(fonts_.body_bold); ImGui::Text("N = %zu", n); ImGui::PopFont();
-                        if (comp_entries_[n].measured) {
-                            double cs = 0.0, pds = 0.0, ms = 0.0;
-                            for (int p = 0; p < 4; ++p) {
-                                cs += comp_entries_[n].profiles[p].td_sim_us;
-                                pds += comp_entries_[n].profiles[p].pd_sim_us;
-                                ms += comp_entries_[n].profiles[p].mono_sim_us;
-                            }
-                            cs *= 0.25; pds *= 0.25; ms *= 0.25;
-                            ImGui::TableNextColumn(); ImGui::TextColored(success_green_color, "%.2f µs", cs);
-                            ImGui::TableNextColumn(); ImGui::TextColored(pd_teal_color, "%.2f µs", pds);
-                            ImGui::TableNextColumn(); ImGui::Text("%.2f µs", ms);
-                        } else {
-                            for (int c = 0; c < 3; ++c) {
-                                ImGui::TableNextColumn();
-                                ImGui::TextColored(pd_teal_color, c == 0 ? "Measuring..." : "-");
-                            }
-                        }
-                    }
-                    ImGui::EndTable();
-                }
-            } else if (selected_stat_ == 5) {
-                // STAT 5: INTERACTIVE PER-ROOM SAFE SET COMPARISON
-                ImGui::PushFont(fonts_.heading);
-                ImGui::TextUnformatted("State Action Comparison");
-                ImGui::PopFont();
-                ImGui::Spacing();
-
-                ImGui::TextUnformatted("N:");
-                ImGui::SameLine(0.0f, 8.0f);
-                for (int n : {3, 4, 5}) {
-                    if (n > 3) ImGui::SameLine(0.0f, 6.0f);
-                    const bool avail = cached_mono_policies_[n].has_value();
-                    const bool sel = (state_cmp_rooms_ == n);
-                    ImGui::BeginDisabled(!avail);
-                    if (sel) {
-                        ImGui::PushStyleColor(ImGuiCol_Button, brand_green_color);
-                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
-                    } else {
-                        ImGui::PushStyleColor(ImGuiCol_Button, btn_light_color);
-                        ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
-                    }
-                    std::string btxt = "N = " + std::to_string(n);
-                    if (ImGui::Button(btxt.c_str(), ImVec2(0.0f, 26.0f))) state_cmp_rooms_ = n;
-                    ImGui::PopStyleColor(2);
-                    ImGui::EndDisabled();
-                }
-
-                ImGui::SameLine(0.0f, 14.0f);
-                if (ImGui::Button("Boundary", ImVec2(0.0f, 26.0f))) state_cmp_bins_ = {0, 0, 0, 9, 9, 5};
-                ImGui::SameLine(0.0f, 6.0f);
-                if (ImGui::Button("All Cold", ImVec2(0.0f, 26.0f))) state_cmp_bins_ = {0, 0, 0, 0, 0, 0};
-                ImGui::SameLine(0.0f, 6.0f);
-                if (ImGui::Button("All Hot", ImVec2(0.0f, 26.0f))) state_cmp_bins_ = {9, 9, 9, 9, 9, 9};
-                ImGui::SameLine(0.0f, 6.0f);
-                if (ImGui::Button("Sync Live", ImVec2(0.0f, 26.0f))) {
-                    const auto temps = building_.temperatures();
-                    const std::size_t k = std::min<std::size_t>(temps.size(), static_cast<std::size_t>(state_cmp_rooms_));
-                    for (std::size_t i = 0; i < k; ++i) state_cmp_bins_[i] = quantize(temps[i]).value_or(5);
-                }
-                ImGui::Dummy(ImVec2(0.0f, 4.0f));
-
-                const int N = state_cmp_rooms_;
-                const float half_row_w = ImGui::GetContentRegionAvail().x * 0.5f;
-                for (int i = 0; i < N; ++i) {
-                    if (i % 2 == 1) ImGui::SameLine(half_row_w + 10.0f);
-                    const double lo = min_temperature + 0.5 * state_cmp_bins_[i];
-                    std::string sid = "##cmp" + std::to_string(i);
-                    ImGui::SetNextItemWidth(175.0f);
-                    ImGui::SliderInt(sid.c_str(), &state_cmp_bins_[i], 0, bin_count - 1, "");
-                    ImGui::SameLine(0.0f, 8.0f);
-                    ImGui::PushFont(fonts_.body_bold);
-                    ImGui::Text("R%d: Bin %d [%.1f-%.1f °C]", i + 1, state_cmp_bins_[i], lo, lo + 0.5);
-                    ImGui::PopFont();
-                }
-                ImGui::Dummy(ImVec2(0.0f, 8.0f));
-
-                if (cached_mono_policies_[N]) {
-                    const auto& mpol = *cached_mono_policies_[N];
-                    std::size_t s = 0, stride = 1;
-                    for (int i = 0; i < N; ++i) {
-                        s += static_cast<std::size_t>(state_cmp_bins_[i]) * stride;
-                        stride *= 10;
-                    }
-                    const std::uint16_t mono_safe = mpol.safe_action_counts[s];
-
-                    std::vector<ActionMask> td_masks(N), pd_masks(N), mono_masks(N);
-                    std::size_t pd_global_safe = 1;
-                    for (int i = 0; i < N; ++i) {
-                        const int ql = state_cmp_bins_[(i == 0) ? (N - 1) : (i - 1)];
-                        const int qo = state_cmp_bins_[i];
-                        const int qr = state_cmp_bins_[(i + 1 == N) ? 0 : (i + 1)];
-                        td_masks[i] = controller_.policy.allowed[qo];
-                        pd_masks[i] = neighbor_controller_.policy.allowed[NeighborTransitions::encode(ql, qo, qr)];
-                        pd_global_safe *= static_cast<std::size_t>(std::popcount(pd_masks[i]));
-                    }
-                    if (mono_controller_ && mono_controller_->policy.rooms == static_cast<std::size_t>(N)) {
-                        mono_masks = extract_monolithic_room_masks(*mono_controller_, s);
-                    } else {
-                        mono_masks = pd_masks;
-                    }
-
-                    const float third_w = (ImGui::GetContentRegionAvail().x - 24.0f) / 3.0f;
-                    const float card_h = ImGui::GetContentRegionAvail().y;
-
-                    auto draw_cmp_card = [&](const char* cid, const char* title, ImVec4 accent,
-                                             const std::vector<ActionMask>& masks, std::size_t glob_safe) {
-                        ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_alt_color);
-                        ImGui::PushStyleColor(ImGuiCol_Border, accent);
-                        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
-                        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f, 12.0f));
-                        if (ImGui::BeginChild(cid, ImVec2(third_w, card_h), ImGuiChildFlags_Borders,
-                                              ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
-                            ImGui::PushFont(fonts_.body_bold);
-                            ImGui::TextColored(accent, "%s", title);
-                            ImGui::PopFont();
-                            ImGui::Separator();
-                            ImGui::Dummy(ImVec2(0.0f, 2.0f));
-
-                            for (int i = 0; i < N; ++i) {
-                                const bool restricted = (masks[i] != 0b111);
-                                ImGui::Text("Room %d:", i + 1);
-                                ImGui::SameLine(0.0f, 8.0f);
-                                ImGui::PushFont(fonts_.body_bold);
-                                ImGui::TextColored(restricted ? badge_amber_color : pd_teal_color,
-                                                   "%s", format_action_mask_set(masks[i]).c_str());
-                                ImGui::PopFont();
-                            }
-                            ImGui::Dummy(ImVec2(0.0f, 6.0f));
-                            ImGui::Separator();
-                            ImGui::Dummy(ImVec2(0.0f, 2.0f));
-                            ImGui::PushFont(fonts_.body_bold);
-                            ImGui::TextColored(accent, "Global Safe: %zu / %zu (%.1f%%)",
-                                               glob_safe, mpol.action_count_global,
-                                               100.0 * static_cast<double>(glob_safe) / static_cast<double>(mpol.action_count_global));
-                            ImGui::PopFont();
-                        }
-                        ImGui::EndChild();
-                        ImGui::PopStyleVar(2);
-                        ImGui::PopStyleColor(2);
-                    };
-
-                    draw_cmp_card("StateCmpTD", "Contract TD", brand_green_color, td_masks, 1);
-                    ImGui::SameLine(0.0f, 12.0f);
-                    draw_cmp_card("StateCmpPD", "Contract PD", pd_teal_color, pd_masks, pd_global_safe);
-                    ImGui::SameLine(0.0f, 12.0f);
-                    draw_cmp_card("StateCmpMono", "Monolithic", error_red_color, mono_masks, mono_safe);
-                }
             } else {
-                // STAT 6: CLEAN DATA-ONLY SUMMARY TABLE
+                // STAT 3: CLEAN DATA-ONLY SUMMARY TABLE
                 const std::size_t ref_n = comp_entries_[5].measured ? 5 : 4;
                 const auto& ref_e = comp_entries_[ref_n];
-                const auto& ref_warm = ref_e.profiles[warm];
 
                 ImGui::PushFont(fonts_.heading);
                 ImGui::Text("Summary (N = %zu)", ref_n);
@@ -3438,21 +3121,18 @@ private:
                 ImGui::Spacing();
 
                 struct LiveRow3 { std::string metric, td, pd, mono; };
-                std::ostringstream perm_pd, perm_m, u_td, u_pd, u_m;
+                std::ostringstream perm_td, perm_pd, perm_m;
+                perm_td << std::fixed << std::setprecision(1) << (100.0 / static_cast<double>(ref_e.mono_total_actions))
+                        << "% (1/" << ref_e.mono_total_actions << ")";
                 perm_pd << std::fixed << std::setprecision(1) << (100.0 * ref_e.pd_avg_safe / static_cast<double>(ref_e.mono_total_actions)) << "%";
                 perm_m  << std::fixed << std::setprecision(1) << (100.0 * ref_e.mono_avg_safe / static_cast<double>(ref_e.mono_total_actions)) << "%";
-                u_td << std::fixed << std::setprecision(4) << ref_warm.td_mean_u;
-                u_pd << std::fixed << std::setprecision(4) << ref_warm.pd_mean_u;
-                u_m  << std::fixed << std::setprecision(4) << ref_warm.mono_mean_u;
 
                 const std::vector<LiveRow3> mrows = {
-                    {"Symbolic States",       "10", "1,000", std::to_string(static_cast<unsigned long long>(std::pow(10, ref_n)))},
-                    {"Synthesis Time",        format_duration_us(c_tot), format_duration_us(pd_tot), format_duration_us(ref_e.mono_total_us)},
-                    {"Memory",                "72 B", format_bytes_gui(neighbor_controller_.total_memory_bytes()), format_bytes_gui(ref_e.mono_bytes)},
-                    {"Safe Actions (% 3^N)",  std::to_string(100 / static_cast<int>(ref_e.mono_total_actions)) + "% (1/" + std::to_string(ref_e.mono_total_actions) + ")", perm_pd.str(), perm_m.str()},
-                    {"Warm Mean Power (u)",   u_td.str(), u_pd.str(), u_m.str()},
-                    {"Online (100 ticks)",    format_duration_us(ref_warm.td_sim_us), format_duration_us(ref_warm.pd_sim_us), format_duration_us(ref_warm.mono_sim_us)},
-                    {"Sensing",               "Local T_i", "1-hop (T_{i-1}, T_{i+1})", "Global N rooms"},
+                    {"Symbolic States",      "10", "1,000", ref_n == 5 ? "100,000" : (ref_n == 4 ? "10,000" : "1,000")},
+                    {"Synthesis Time",       format_duration_us(c_tot), format_duration_us(pd_tot), format_duration_us(ref_e.mono_total_us)},
+                    {"Memory",               "72 B", format_bytes_gui(neighbor_controller_.total_memory_bytes()), format_bytes_gui(ref_e.mono_bytes)},
+                    {"Safe Actions (% 3^N)", perm_td.str(), perm_pd.str(), perm_m.str()},
+                    {"Sensing",              "Local T_i", "1-hop (T_{i-1}, T_{i+1})", "Global N rooms"},
                 };
 
                 if (ImGui::BeginTable("ArchMatrixTable", 4,
@@ -3460,7 +3140,7 @@ private:
                                       | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
                                       | ImGuiTableFlags_SizingStretchProp,
                                       ImVec2(0.0f, 0.0f))) {
-                    ImGui::TableSetupColumn("Metric", ImGuiTableColumnFlags_WidthStretch, 0.90f);
+                    ImGui::TableSetupColumn("Metric", ImGuiTableColumnFlags_WidthStretch, 0.95f);
                     ImGui::TableSetupColumn("Contract TD", ImGuiTableColumnFlags_WidthStretch, 1.0f);
                     ImGui::TableSetupColumn("Contract PD", ImGuiTableColumnFlags_WidthStretch, 1.0f);
                     ImGui::TableSetupColumn("Monolithic", ImGuiTableColumnFlags_WidthStretch, 1.0f);
@@ -3471,7 +3151,7 @@ private:
                     ImGui::PopFont();
 
                     for (const auto& r : mrows) {
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 30.0f);
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 36.0f);
                         ImGui::TableNextColumn(); ImGui::PushFont(fonts_.body_bold); ImGui::TextUnformatted(r.metric.c_str()); ImGui::PopFont();
                         ImGui::TableNextColumn(); ImGui::TextColored(success_green_color, "%s", r.td.c_str());
                         ImGui::TableNextColumn(); ImGui::TextColored(pd_teal_color, "%s", r.pd.c_str());
@@ -3547,13 +3227,13 @@ Fonts style_interface() {
         return io.Fonts->AddFontFromMemoryTTF(thermostat_font, static_cast<int>(sizeof(thermostat_font)), size, &font);
     };
 
-    io.FontDefault = load(15.0f);
+    io.FontDefault = load(18.0f);
     return {
-        load(26.0f), // title
-        load(18.0f), // heading
-        load(15.0f), // body_bold
-        load(21.0f), // stat_value
-        load(13.0f)  // small_muted
+        load(30.0f), // title
+        load(21.0f), // heading
+        load(18.0f), // body_bold
+        load(24.0f), // stat_value
+        load(15.0f)  // small_muted
     };
 }
 
@@ -3575,13 +3255,13 @@ int main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 #endif
-    GLFWwindow* window = glfwCreateWindow(1260, 860, "Building thermostat", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(1340, 900, "Building thermostat", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 1;
     }
 
-    glfwSetWindowSizeLimits(window, 960, 680, GLFW_DONT_CARE, GLFW_DONT_CARE);
+    glfwSetWindowSizeLimits(window, 1040, 720, GLFW_DONT_CARE, GLFW_DONT_CARE);
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
     IMGUI_CHECKVERSION();
