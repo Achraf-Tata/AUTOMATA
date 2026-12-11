@@ -23,14 +23,14 @@
 | **Final Report** (12 pages, thermal model, contract proofs &amp; 3-way benchmarks) | [**Read PDF**](report/Thermostat_Project_Report.pdf) &middot; [LaTeX](report/Thermostat_Project_Report.tex) |
 | **Presentation** (26 slides, both projects &amp; comparative benchmarks) | [**View PDF**](report/Automata_Presentation.pdf) &middot; [LaTeX](report/Automata_Presentation.tex) |
 | **Release `v1.0.0`** (Windows x64 Release binaries, PDFs &amp; CSVs) | [**Download Package**](https://github.com/Achraf-Tata/AUTOMATA/releases/tag/v1.0.0) |
-| **Raw Benchmark Data** | [Robot CSV](1_robot_navigation/benchmark_results.csv) &middot; [Thermostat CSV](thermostat/benchmark_comparison.csv) |
+| **Raw Benchmark Data** | [Robot CSV](1_robot_navigation/benchmark_results.csv) &middot; [Thermostat CSV](2_thermostat/benchmark_comparison.csv) |
 
 ## Projects & Benchmark Summary
 
 | Project | Folder | Baseline | Optimized / Decentralized | Key Result |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Mobile Robot Navigation** | [`1_robot_navigation/`](1_robot_navigation/README.md) | Naive explicit graph (`148.02 s`, `789.5 MB`) | Factored OpenMP 4T (`1.50 s`, `0.81 MB`) | **98.6&times; faster**, **970&times; smaller**; bit-identical `623,272` winning states |
-| **2. Circular Building Thermostat** | [`thermostat/`](thermostat/README.md) | Monolithic at $N=6$ (`164.09 s`, `2.72 GiB`; OOM at $N\ge 7$) | **TD** (`0.139 µs`, `72 B`, main focus) &amp; **PD** (`13.74 µs`, `6.84 KiB`, 1-hop) | **$1.2\times10^9\times$** (TD) / **$1.2\times10^7\times$** (PD) faster at $N=6$; $\mathcal{O}(1)$ in $N$; PD matches exact monolithic action set |
+| **2. Circular Building Thermostat** | [`2_thermostat/`](2_thermostat/README.md) | Monolithic at $N=6$ (`164.09 s`, `2.72 GiB`; OOM at $N\ge 7$) | **TD** (`0.139 µs`, `72 B`, main focus) &amp; **PD** (`13.74 µs`, `6.84 KiB`, 1-hop) | **$1.2\times10^9\times$** (TD) / **$1.2\times10^7\times$** (PD) faster at $N=6$; $\mathcal{O}(1)$ in $N$; PD matches exact monolithic action set |
 
 ## Quick Build & Test
 
@@ -43,12 +43,12 @@ cmake --build 1_robot_navigation/build --config Release --parallel
 ctest --test-dir 1_robot_navigation/build -C Release --output-on-failure
 
 # Project 2 — Circular Building Thermostat
-cmake -S thermostat -B thermostat/build -DCMAKE_BUILD_TYPE=Release
-cmake --build thermostat/build --config Release --parallel
-ctest --test-dir thermostat/build -C Release --output-on-failure
+cmake -S 2_thermostat -B 2_thermostat/build -DCMAKE_BUILD_TYPE=Release
+cmake --build 2_thermostat/build --config Release --parallel
+ctest --test-dir 2_thermostat/build -C Release --output-on-failure
 ```
 
-See [`1_robot_navigation/README.md`](1_robot_navigation/README.md) and [`thermostat/README.md`](thermostat/README.md) for CLI/GUI usage.
+See [`1_robot_navigation/README.md`](1_robot_navigation/README.md) and [`2_thermostat/README.md`](2_thermostat/README.md) for CLI/GUI usage.
 
 ## Team
 

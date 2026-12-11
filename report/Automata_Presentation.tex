@@ -196,7 +196,7 @@ D_x = \begin{bmatrix} 1 & 0 & \tau|v| \\ 0 & 1 & \tau|v| \\ 0 & 0 & 1 \end{bmatr
 \begin{minipage}[t]{0.41\textwidth}
 \vspace{0pt}
 \centering
-\includegraphics[width=\linewidth]{pres_assets/robot_s03_schematic.png}\par
+\includegraphics[width=\linewidth]{presentation_figures/robot_s03_schematic.png}\par
 \vspace{5mm}
 \raggedright
 {\large \(\alpha\bigl(f(z, u, w)\bigr) \in g\bigl(\alpha(z), u\bigr)\)}\\[4pt]
@@ -251,7 +251,7 @@ g(s, u_j) = I_x(i_x, i_\theta, j) \times I_y(i_y, i_\theta, j) \times I_\theta(i
 \begin{minipage}[t]{0.47\textwidth}
 {\Large \(\{L(z) : z \in X_s\} \subseteq \widehat{L}(s)\)}\\[4pt]
 {\small\color{muted}\(L\): point observation; \(\widehat{L}\): possible cell observations, for non-unsafe cells.}\\[5mm]
-\includegraphics[width=0.76\linewidth]{pres_assets/robot_s05_cell.png}
+\includegraphics[width=0.76\linewidth]{presentation_figures/robot_s05_cell.png}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\textwidth}
 {\Large \(\widehat{L}(s) = \{\mathrm{Free},\, R_1,\, R_2\}\)}\\[6pt]
@@ -338,7 +338,7 @@ One task per X row: all Y cells, heading bins, nonterminal memories and candidat
 
 \vspace{1.5mm}
 \begin{center}
-\includegraphics[width=0.76\textwidth, height=44mm, keepaspectratio]{pres_assets/fig_parallel_workers.png}
+\includegraphics[width=0.76\textwidth, height=44mm, keepaspectratio]{presentation_figures/fig_parallel_workers.png}
 \end{center}
 \vspace{1mm}
 
@@ -382,7 +382,7 @@ One task per X row: all Y cells, heading bins, nonterminal memories and candidat
 \end{minipage}\hfill
 \begin{minipage}[c]{0.41\textwidth}
 \centering
-\includegraphics[width=0.84\linewidth, height=78mm, keepaspectratio]{pres_assets/robot_s09_arena.png}
+\includegraphics[width=0.84\linewidth, height=78mm, keepaspectratio]{presentation_figures/robot_s09_arena.png}
 \end{minipage}
 
 % ==============================================================================
@@ -391,7 +391,7 @@ One task per X row: all Y cells, heading bins, nonterminal memories and candidat
 \nextslide
 \slidetitle{Interactive robot desktop application}
 \begin{center}
-\includegraphics[width=0.95\textwidth, height=88mm, keepaspectratio]{pres_assets/robot_s10_gui.png}
+\includegraphics[width=0.95\textwidth, height=88mm, keepaspectratio]{presentation_figures/robot_s10_gui.png}
 \end{center}
 
 % ==============================================================================
@@ -416,7 +416,7 @@ Optimized (sequential) & 1 & 0.0012 s & 3.49 s & \textbf{3.49 s} \enspace (\text
 
 \vspace{2mm}
 \begin{center}
-\includegraphics[width=0.86\textwidth, height=52mm, keepaspectratio]{pres_assets/fig_robot_bench.png}
+\includegraphics[width=0.86\textwidth, height=52mm, keepaspectratio]{presentation_figures/fig_robot_bench.png}
 \end{center}
 \vspace{1mm}
 {\small\color{muted}GCC 13.2.0 (\texttt{-O3 -march=native}), Intel i7-8850H, median of 3 fresh Release runs. Algorithmic changes give \(42.4\times\); 4 OpenMP threads add \(2.33\times\).}
@@ -480,7 +480,7 @@ Six rooms give \(10^6\) states (\(729\text{M}\) pairs). Seven rooms give \(10^7\
 \begin{minipage}[t]{0.38\textwidth}
 \centering
 \vspace{2mm}
-\includegraphics[width=0.88\linewidth]{pres_assets/fig_ring_5rooms.png}
+\includegraphics[width=0.88\linewidth]{presentation_figures/fig_ring_5rooms.png}
 \end{minipage}
 
 % ==============================================================================
@@ -557,7 +557,7 @@ Ten disjoint bins of width \(0.5\degc\) cover the safe interval.
 
 \vspace{2mm}
 \begin{center}
-\includegraphics[width=0.95\textwidth]{pres_assets/fig_bins_10.png}
+\includegraphics[width=0.95\textwidth]{presentation_figures/fig_bins_10.png}
 \end{center}
 \vspace{1mm}
 
@@ -588,7 +588,7 @@ The self coefficient is \(0.055\), \(0.028\) or \(0.001\). Each neighbor's coeff
 
 \vspace{2mm}
 \begin{center}
-\includegraphics[width=0.92\textwidth]{pres_assets/fig_enclosure_ex.png}
+\includegraphics[width=0.92\textwidth]{presentation_figures/fig_enclosure_ex.png}
 \end{center}
 
 The interval meets bins 0--7 and reaches below \(17\degc\), so the model also records an unsafe successor \(\bot\).
@@ -724,7 +724,7 @@ Using the 1-hop neighbor triple \((q_{i-1}, q_i, q_{i+1})\) narrows the neighbor
 
 \vspace{2mm}
 \begin{center}
-\includegraphics[width=0.90\textwidth, height=50mm, keepaspectratio]{pres_assets/fig_arch_sharp.png}
+\includegraphics[width=0.90\textwidth, height=50mm, keepaspectratio]{presentation_figures/fig_arch_sharp.png}
 \end{center}
 
 % ==============================================================================
@@ -768,7 +768,7 @@ Using the 1-hop neighbor triple \((q_{i-1}, q_i, q_{i+1})\) narrows the neighbor
 \slidetitle{Thermostat benchmark: scaling with room count}
 
 \begin{center}
-\includegraphics[width=0.95\textwidth, height=82mm, keepaspectratio]{pres_assets/fig_scaling_sharp.png}
+\includegraphics[width=0.95\textwidth, height=82mm, keepaspectratio]{presentation_figures/fig_scaling_sharp.png}
 \end{center}
 \vspace{2mm}
 {\normalsize
@@ -797,7 +797,7 @@ Using the 1-hop neighbor triple \((q_{i-1}, q_i, q_{i+1})\) narrows the neighbor
 
 \vspace{3mm}
 \begin{center}
-\includegraphics[width=0.90\textwidth, height=54mm, keepaspectratio]{pres_assets/fig_permissiveness_sharp.png}
+\includegraphics[width=0.90\textwidth, height=54mm, keepaspectratio]{presentation_figures/fig_permissiveness_sharp.png}
 \end{center}
 \vspace{1mm}
 {\small\color{muted}All three controllers certify 100\% of initial safe states. \textcolor{sage}{\textbf{PD}} recovers the exact same maximal safe action set as \textcolor{slate}{\textbf{Monolithic}} at \(\mathcal{O}(1)\) cost.}

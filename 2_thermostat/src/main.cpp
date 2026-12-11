@@ -311,7 +311,7 @@ void print_help() {
         "  thermostat_cli 4 100 --approach all --profile warm\n"
         "  thermostat_cli 1000000 50 --approach neighbor\n"
         "  thermostat_cli 5 100 --approach monolithic --profile ramp\n"
-        "  thermostat_cli --benchmark --csv-prefix thermostat/docs/bench_data/bench\n";
+        "  thermostat_cli --benchmark --csv-prefix 2_thermostat/docs/bench_data/bench\n";
 }
 
 void run_full_benchmark(const std::string& csv_prefix, std::size_t mono_cap) {

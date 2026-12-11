@@ -174,7 +174,7 @@ Table~\ref{tab:arch-summary} lists the size of each abstraction.
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=\textwidth]{figures/fig_architecture_3way.png}
+\includegraphics[width=\textwidth]{report_figures/fig_architecture_3way.png}
 \caption{What each controller measures, drawn for a ring of five rooms.}
 \label{fig:arch3way}
 \end{figure}
@@ -577,7 +577,7 @@ the composition theorem~\cite[Thm.~1]{contracts}.
 \section{Implementation}
 % ==================================================================
 
-The three controllers are written in C++20 in \texttt{thermostat/src/}
+The three controllers are written in C++20 in \texttt{2\_thermostat/src/}
 and share the same enclosure code. We build them with MSVC~17.14 in
 Release mode. A command-line program runs the benchmarks, a desktop
 application shows the controllers, and a test program checks the
@@ -631,7 +631,7 @@ Windows, measured in a separate process for each configuration. The
 simulations start from four initial profiles: \emph{warm} (all rooms at
 \(22\degc\)), \emph{ramp} (from \(17\) to \(22\degc\)), \emph{alternating}
 (\(17\) and \(22\degc\)) and \emph{cold} (all at \(17\degc\)). All raw
-numbers are in \texttt{thermostat/benchmark\_comparison.csv}.
+numbers are in \texttt{2\_thermostat/benchmark\_comparison.csv}.
 
 \subsection{Cost of synthesis}
 
@@ -687,7 +687,7 @@ seconds and 2.7 GiB at \(N=6\).
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=\textwidth]{figures/fig_scaling_3way.png}
+\includegraphics[width=\textwidth]{report_figures/fig_scaling_3way.png}
 \caption{Synthesis time and controller size against the number of rooms. Filled points are measured; hollow points for the monolithic controller are the computed table sizes.}
 \label{fig:scaling}
 \end{figure}
@@ -726,8 +726,8 @@ Monolithic & 2.86 of 3 & 193.15 of 243 & 0.2760 & 0.2850 & 0.2862 & 0.2910 \\
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=\textwidth]{figures/fig_permissiveness_energy.png}
-\caption{(a) Share of joint commands each controller allows; PD and the monolithic controller give the same values. (b) Mean heater setting for each initial profile with \(N=5\).}
+\includegraphics[width=0.72\textwidth]{report_figures/fig_permissiveness.png}
+\caption{Share of joint commands each controller allows; PD and the monolithic controller give the same values.}
 \label{fig:perm-energy}
 \end{figure}
 

@@ -13,11 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure
-        run: cmake -S thermostat -B thermostat/build -DCMAKE_BUILD_TYPE=Release -DTHERMOSTAT_BUILD_GUI=OFF
+        run: cmake -S 2_thermostat -B 2_thermostat/build -DCMAKE_BUILD_TYPE=Release -DTHERMOSTAT_BUILD_GUI=OFF
       - name: Build
-        run: cmake --build thermostat/build --parallel
+        run: cmake --build 2_thermostat/build --parallel
       - name: Test
-        run: ctest --test-dir thermostat/build --output-on-failure
+        run: ctest --test-dir 2_thermostat/build --output-on-failure
 
   robot-navigation:
     name: Robot Navigation (C++20)
