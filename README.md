@@ -21,7 +21,7 @@
 | Deliverable | Access |
 | :--- | :--- |
 | **Final Report** (12 pages, thermal model, contract proofs &amp; 3-way benchmarks) | [**Read PDF**](report/Thermostat_Project_Report.pdf) &middot; [LaTeX](report/Thermostat_Project_Report.tex) |
-| **Presentation** (26 slides, both projects &amp; comparative benchmarks) | [**View PDF**](report/Automata_Presentation.pdf) &middot; [LaTeX](report/Automata_Presentation.tex) |
+| **Presentation** (22 slides, both projects &amp; comparative benchmarks) | [**View PDF**](report/Automata_Presentation.pdf) &middot; [LaTeX](report/Automata_Presentation.tex) |
 | **Release `v1.0.0`** (Windows x64 Release binaries, PDFs &amp; CSVs) | [**Download Package**](https://github.com/Achraf-Tata/AUTOMATA/releases/tag/v1.0.0) |
 | **Raw Benchmark Data** | [Robot CSV](1_robot_navigation/benchmark_results.csv) &middot; [Thermostat CSV](2_thermostat/benchmark_comparison.csv) |
 

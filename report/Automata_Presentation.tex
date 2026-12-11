@@ -71,7 +71,7 @@
 \fancyhead[L]{\small\textcolor{terra}{\textbf{\partlabel}}}
 \fancyhead[R]{\includegraphics[height=7.2mm]{logos/um6p_cc_logo.png}}
 \fancyfoot[L]{\footnotesize\textcolor{muted}{Mohammed VI Polytechnic University \enspace|\enspace College of Computing \enspace|\enspace Computation Theory}}
-\fancyfoot[R]{\footnotesize\textcolor{slate}{\textbf{\thepage\ / 26}}}
+\fancyfoot[R]{\footnotesize\textcolor{slate}{\textbf{\thepage\ / 22}}}
 \renewcommand{\headrulewidth}{0.55pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{terra!75}\leaders\hrule height \headrulewidth\hfill}}
 \renewcommand{\footrulewidth}{0.35pt}
@@ -676,34 +676,7 @@ All ten bins survive pass 1. Each room applies the medium heater setting with ze
 The fixed-point calculation runs once on the shared 10-cell table, regardless of the building size.
 
 % ==============================================================================
-% SLIDE 21: What Neighbor Measurements Add (PD) — WITH FULL GRID LINES
-% ==============================================================================
-\nextslide
-\slidetitle{What neighbor measurements add: partially decentralized (PD)}
-
-A local controller must choose an action that works for every allowed neighbor temperature. For room bin 4, \([19, 19.5)\degc\), the heater-off decision depends on what the controller observes:
-
-\vspace{4mm}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{|L{74mm}|L{54mm}|L{70mm}|}
-\hline
-\rowcolor{headbg}
-\thcell{Neighbor information} & \thcell{Next temperature (\(u = 0\))} & \thcell{Safety verdict} \\
-\hline
-\rowcolor{tdbg}
-\textbf{TD:} Both neighbors anywhere in \([17, 22]\degc\) & \([16.3000,\, 20.8275]\degc\) & \textcolor{terra}{\textbf{Rejected:}} coldest case leaves \([17, 22]\degc\). \\
-\hline
-\rowcolor{pdbg}
-\textbf{PD:} Both measured in \([20, 20.5)\degc\) & \([19.0000,\, 19.4775]\degc\) & \textcolor{sage}{\textbf{Certified:}} every successor stays safe. \\
-\hline
-\end{tabular}}
-
-\vspace{6mm}
-Using the 1-hop neighbor triple \((q_{i-1}, q_i, q_{i+1})\) narrows the neighbor heat interval \(10\times\) (width \(0.45\degc\) vs.\ \(4.50\degc\)).\\[4pt]
-\textcolor{sage}{\textbf{PD is our most refined and most optimized controller:}} \(10^3 = 1{,}000\) triples (still \(\mathcal{O}(1)\) in \(N\)), recovering the exact maximal safe action set of the monolithic optimum.
-
-% ==============================================================================
-% SLIDE 22 [NEW]: Thermostat Benchmark — Three Implemented Approaches
+% SLIDE 21: Thermostat Benchmark — Three Implemented Approaches
 % ==============================================================================
 \nextslide
 \slidetitle{Thermostat benchmark: three implemented approaches}
@@ -760,77 +733,5 @@ Using the 1-hop neighbor triple \((q_{i-1}, q_i, q_{i+1})\) narrows the neighbor
 
 \vspace{4mm}
 {\small\color{muted}MSVC 17.14 Release (\texttt{/O2}); TD averaged over 1,000 runs, PD over 200 runs, Monolithic over 20 / 5 / 3 / 1 runs (live up to \(N=6\), Peak RSS 2,791 MiB).}
-
-% ==============================================================================
-% SLIDE 24 [NEW]: Thermostat Benchmark — Scaling Plot
-% ==============================================================================
-\nextslide
-\slidetitle{Thermostat benchmark: scaling with room count}
-
-\begin{center}
-\includegraphics[width=0.95\textwidth, height=82mm, keepaspectratio]{presentation_figures/fig_scaling_sharp.png}
-\end{center}
-\vspace{2mm}
-{\normalsize
-\textcolor{terra}{\textbf{TD}} and \textcolor{sage}{\textbf{PD}} stay flat in \(\mathcal{O}(1)\) time and memory. \textcolor{alert}{\textbf{Monolithic}} grows by \(\approx 30\text{--}60\times\) per added room, reaching \textcolor{alert}{\textbf{164.1 s}} and \textcolor{alert}{\textbf{2.72 GiB}} at \(N=6\) before crossing the 16 GiB RAM limit at \(N=7\) (\textcolor{alert}{\textbf{81.5 GiB}}).
-}
-
-% ==============================================================================
-% SLIDE 25 [NEW]: Thermostat Benchmark — Permissiveness (NO unasked-for energy/sim!)
-% ==============================================================================
-\nextslide
-\slidetitle{Thermostat benchmark: allowed safe commands (permissiveness)}
-
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{|L{42mm}|C{36mm}|C{40mm}|C{40mm}|C{40mm}|}
-\hline
-\rowcolor{headbg}
-\thcell{Approach} & \thcell{Safe actions / room} & \thcell{Safe joint (\(N=4\))} & \thcell{Safe joint (\(N=5\))} & \thcell{Safe joint (\(N=6\))} \\
-\hline
-\textbf{\color{terra}Contract TD (main)} & 1.00 / 3 \enspace (33.3\%) & 1.00 / 81 \enspace (1.2\%) & \absurd{1.00 / 243 \enspace (0.4\%)} & \absurd{1.00 / 729 \enspace (0.14\%)} \\
-\hline
-\textbf{\color{sage}Contract PD (refined)} & \win{2.86 / 3 \enspace (95.3\%)} & \win{68.74 / 81 \enspace (84.9\%)} & \win{193.15 / 243 \enspace (79.5\%)} & \win{553.07 / 729 \enspace (75.9\%)} \\
-\hline
-\textbf{\color{slate}Monolithic (baseline)} & 2.86 / 3 \enspace (95.3\%) & 68.74 / 81 \enspace (84.9\%) & 193.15 / 243 \enspace (79.5\%) & 553.07 / 729 \enspace (75.9\%) \\
-\hline
-\end{tabular}}
-
-\vspace{3mm}
-\begin{center}
-\includegraphics[width=0.90\textwidth, height=54mm, keepaspectratio]{presentation_figures/fig_permissiveness_sharp.png}
-\end{center}
-\vspace{1mm}
-{\small\color{muted}All three controllers certify 100\% of initial safe states. \textcolor{sage}{\textbf{PD}} recovers the exact same maximal safe action set as \textcolor{slate}{\textbf{Monolithic}} at \(\mathcal{O}(1)\) cost.}
-
-% ==============================================================================
-% SLIDE 26 [NEW]: Cross-Project Benchmark Summary
-% ==============================================================================
-\nextslide
-\renewcommand{\partlabel}{Summary \enspace|\enspace Cross-Project Benchmark Comparison}
-\slidetitle{Summary across both symbolic control projects}
-
-\vspace{2mm}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{|L{30mm}|L{40mm}|R{32mm}|R{34mm}|L{62mm}|}
-\hline
-\rowcolor{headbg}
-\thcell{Project} & \thcell{Approach} & \thcell{Synthesis time} & \thcell{Storage} & \thcell{Key measured result} \\
-\hline
-\multirow{3}{*}{\textbf{Mobile Robot}}
- & Naive (1T) & \absurd{148.02 s} & \absurd{789.5 MB} & 197.4M stored IDs (1,257 MB alloc.) \\ \cline{2-5}
- & Optimized (1T) & 3.49 s & 0.81 MB & \textbf{42.4\(\times\) faster}, 970\(\times\) smaller \\ \cline{2-5}
- & \textbf{\color{sage}Optimized (4T)} & \win{1.50 s} & \win{0.81 MB} & \win{98.6\(\times\) faster, bit-identical policy} \\
-\hline
-\multirow{3}{*}{\textbf{Thermostat}}
- & Monolithic (\(N=6\)) & \absurd{164.09 s} & \absurd{2.72 GiB} & \absurd{OOM at \(N\ge 7\) (81.5 GiB / 2.10 PiB)} \\ \cline{2-5}
- & \textbf{\color{terra}Contract TD (main)} & \win{0.139 \(\mu\)s} & \win{72 B} & \win{\(1.2\times 10^9\times\) faster at \(N=6\), 0 comm.} \\ \cline{2-5}
- & \textbf{\color{sage}Contract PD (refined)} & \win{13.74 \(\mu\)s} & \win{6.84 KiB} & \win{Exact monolithic action set in \(\mathcal{O}(1)\)} \\
-\hline
-\end{tabular}}
-
-\vspace{6mm}
-\textbf{Takeaways:}\\[3pt]
-1. Coordinate factorization (Robot) cuts storage by \textcolor{sage}{\textbf{970\(\times\)}} and runtime by \textcolor{sage}{\textbf{98.6\(\times\)}} with identical winning states and policy.\\[3pt]
-2. Assume--guarantee contracts (Thermostat) remove exponential growth in \(N\): \textcolor{terra}{\textbf{TD}} certifies any ring with zero communication, while \textcolor{sage}{\textbf{PD}} recovers the exact monolithic safe action set in \(\mathcal{O}(1)\).
 
 \end{document}
