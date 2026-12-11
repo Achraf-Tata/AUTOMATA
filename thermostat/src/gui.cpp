@@ -248,10 +248,122 @@ struct BenchmarkMetrics {
 
 struct AsyncBenchResult {
     std::array<ComparisonEntry, 7> entries{};
+    std::array<std::optional<MonolithicPolicy>, 7> policies{};
     BenchmarkMetrics contract_metrics{};
     std::string error;
     bool cancelled = false;
 };
+
+struct BarSeriesItem {
+    std::string label;
+    double contract_val{};
+    double mono_val{};
+    bool measured = true;
+};
+
+// Draws a spacious, high-contrast grouped bar chart comparing Contract vs Monolithic for a chosen stat.
+void draw_grouped_bar_chart(const char* title,
+                            const char* y_unit,
+                            const std::vector<BarSeriesItem>& items,
+                            double y_min,
+                            double y_max,
+                            const char* value_fmt,
+                            std::optional<std::pair<double, std::string>> ref_line,
+                            const Fonts& fonts) {
+    ImGui::PushFont(fonts.body_bold);
+    ImGui::TextUnformatted(title);
+    ImGui::PopFont();
+
+    const auto origin = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float height = 240.0f;
+    ImGui::Dummy(ImVec2(width, height));
+
+    auto* draw = ImGui::GetWindowDrawList();
+    const float left = origin.x + 62.0f;
+    const float right = origin.x + width - 18.0f;
+    const float top = origin.y + 22.0f;
+    const float bottom = origin.y + height - 30.0f;
+
+    draw->AddRectFilled(ImVec2(left, top), ImVec2(right, bottom), IM_COL32(250, 248, 245, 255), 6.0f);
+
+    const auto y_of = [top, bottom, y_min, y_max](double val) {
+        const double clamped = std::clamp(val, y_min, y_max);
+        return bottom - static_cast<float>((clamped - y_min) / std::max(y_max - y_min, 1e-9)) * (bottom - top);
+    };
+
+    // 4 horizontal gridlines
+    for (int g = 0; g <= 4; ++g) {
+        const double v = y_min + (y_max - y_min) * (static_cast<double>(g) / 4.0);
+        const float y = y_of(v);
+        draw->AddLine(ImVec2(left, y), ImVec2(right, y), IM_COL32(224, 218, 210, 255), 1.0f);
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), value_fmt, v);
+        draw->AddText(ImVec2(origin.x + 4.0f, y - 6.0f), IM_COL32(95, 90, 82, 255), buf);
+    }
+    draw->AddRect(ImVec2(left, top), ImVec2(right, bottom), IM_COL32(180, 174, 165, 255), 6.0f, 0, 1.2f);
+
+    // Optional reference line (e.g. thermodynamic floor u_eq = 0.2727)
+    if (ref_line) {
+        const float ry = y_of(ref_line->first);
+        for (float x = left + 4.0f; x < right - 4.0f; x += 12.0f) {
+            draw->AddLine(ImVec2(x, ry), ImVec2(std::min(x + 7.0f, right - 4.0f), ry),
+                          IM_COL32(27, 54, 93, 220), 1.6f);
+        }
+        draw->AddText(ImVec2(left + 10.0f, ry - 15.0f), IM_COL32(27, 54, 93, 255), ref_line->second.c_str());
+    }
+
+    const float group_w = (right - left) / static_cast<float>(std::max<std::size_t>(1, items.size()));
+    const float bar_w = std::min(58.0f, group_w * 0.28f);
+    const ImVec2 mouse = ImGui::GetMousePos();
+
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const auto& it = items[i];
+        const float cx = left + group_w * (static_cast<float>(i) + 0.5f);
+
+        // Contract bar (left)
+        const float c_x0 = cx - bar_w - 5.0f;
+        const float c_x1 = cx - 5.0f;
+        const float c_y0 = y_of(it.contract_val);
+        draw->AddRectFilled(ImVec2(c_x0, c_y0), ImVec2(c_x1, bottom), IM_COL32(19, 78, 63, 235), 3.0f);
+
+        char cbuf[32];
+        std::snprintf(cbuf, sizeof(cbuf), value_fmt, it.contract_val);
+        const float ctw = ImGui::CalcTextSize(cbuf).x;
+        draw->AddText(ImVec2(c_x0 + (bar_w - ctw) * 0.5f, c_y0 - 15.0f), IM_COL32(19, 78, 63, 255), cbuf);
+
+        // Monolithic bar (right)
+        const float m_x0 = cx + 5.0f;
+        const float m_x1 = cx + bar_w + 5.0f;
+        const float m_y0 = y_of(it.mono_val);
+        const ImU32 m_col = it.measured ? IM_COL32(184, 58, 45, 235) : IM_COL32(184, 58, 45, 115);
+        draw->AddRectFilled(ImVec2(m_x0, m_y0), ImVec2(m_x1, bottom), m_col, 3.0f);
+
+        char mbuf[32];
+        std::snprintf(mbuf, sizeof(mbuf), value_fmt, it.mono_val);
+        const float mtw = ImGui::CalcTextSize(mbuf).x;
+        draw->AddText(ImVec2(m_x0 + (bar_w - mtw) * 0.5f, m_y0 - 15.0f), IM_COL32(184, 58, 45, 255), mbuf);
+
+        // X-axis label
+        const float ltw = ImGui::CalcTextSize(it.label.c_str()).x;
+        draw->AddText(ImVec2(cx - ltw * 0.5f, bottom + 7.0f), IM_COL32(75, 70, 65, 255), it.label.c_str());
+
+        // Hover tooltip
+        if (mouse.x >= c_x0 && mouse.x <= m_x1 && mouse.y >= top && mouse.y <= bottom) {
+            ImGui::BeginTooltip();
+            ImGui::Text("%s (%s)", it.label.c_str(), it.measured ? "Live Measured" : "Reference Value");
+            ImGui::TextColored(success_green_color, "Contract-Based:   %s %s", cbuf, y_unit);
+            ImGui::TextColored(error_red_color, "Naive Monolithic: %s %s", mbuf, y_unit);
+            ImGui::EndTooltip();
+        }
+    }
+
+    // Clean legend strip at top
+    draw->AddText(ImVec2(left + 6.0f, origin.y + 2.0f), IM_COL32(19, 78, 63, 255),
+                  "Green: Contract-Based (Decentralized)");
+    draw->AddText(ImVec2(left + 265.0f, origin.y + 2.0f), IM_COL32(184, 58, 45, 255),
+                  "Red: Naive Monolithic (Centralized)");
+}
 
 // Draws the Contract-Based 10-bin reachability & policy proof chart using ImDrawList.
 void draw_contract_reachability_chart(const Controller& controller,
@@ -367,14 +479,14 @@ void draw_log_scaling_chart(const char* title,
                             const std::array<ComparisonEntry, 7>& comp,
                             double contract_val,
                             bool is_memory,
-                            const Fonts& fonts) {
+                            const Fonts& fonts,
+                            float height = 240.0f) {
     ImGui::PushFont(fonts.body_bold);
     ImGui::TextUnformatted(title);
     ImGui::PopFont();
 
     const auto origin = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x;
-    const float height = 205.0f;
     ImGui::Dummy(ImVec2(width, height));
 
     auto* draw = ImGui::GetWindowDrawList();
@@ -762,6 +874,7 @@ public:
             entry.mono_sim_us = std::chrono::duration<double, std::micro>(t2 - t1).count();
             entry.contract_mean_u = bc.mean_heater_effort();
             entry.mono_mean_u = bm.mean_heater_effort();
+            cached_mono_policies_[n] = std::move(mc.policy);
         }
     }
 
@@ -835,7 +948,11 @@ private:
     bool mono_scroll_to_live_ = false;
     std::array<std::optional<BenchmarkMetrics>, 7> mono_bench_cache_;
     std::array<ComparisonEntry, 7> comp_entries_;
+    std::array<std::optional<MonolithicPolicy>, 7> cached_mono_policies_;
     std::array<int, monolithic_hard_max_rooms> heatmap_slice_bins_{5, 5, 5, 5, 5, 5};
+    std::array<int, monolithic_hard_max_rooms> state_cmp_bins_{0, 5, 9, 4, 8, 5};
+    int state_cmp_rooms_ = 4;
+    int selected_stat_ = 0; // 0=Time, 1=Memory, 2=Permissiveness, 3=Energy, 4=Online, 5=State Action, 6=Full Matrix
     int approach_idx_ = 0; // 0 = Contract-based, 1 = Naive Monolithic
     BenchmarkMetrics contract_bench_;
     BenchmarkMetrics bench_;
@@ -1003,6 +1120,7 @@ private:
                     entry.mono_sim_us = std::chrono::duration<double, std::micro>(t2 - t1).count();
                     entry.contract_mean_u = bc.mean_heater_effort();
                     entry.mono_mean_u = bm.mean_heater_effort();
+                    res.policies[n] = std::move(mc.policy);
 
                     worker_progress_.store(static_cast<double>(n - 2) / 3.0, std::memory_order_relaxed);
                 }
@@ -1049,6 +1167,7 @@ private:
                         entry.mono_bytes = mc.total_memory_bytes();
                         entry.mono_avg_safe = average_safe_actions_per_state(mc.policy);
                         entry.mono_total_actions = mc.policy.action_count_global;
+                        cached_mono_policies_[res->rooms] = mc.policy;
                     }
                     mono_controller_ = std::move(mc);
                     rebuild_monolithic_off_index();
@@ -1090,6 +1209,9 @@ private:
                             res->entries[n].mono_ctrl_us,
                             res->entries[n].mono_total_us,
                             1};
+                    }
+                    if (res->policies[n]) {
+                        cached_mono_policies_[n] = std::move(res->policies[n]);
                     }
                 }
             }
@@ -2251,323 +2373,537 @@ private:
     }
 
     void draw_performance_view() {
-        std::size_t ref_n = comp_entries_[5].measured ? 5 : (comp_entries_[4].measured ? 4 : 3);
-        const auto& ref = comp_entries_[ref_n];
         const double c_tot = std::max(contract_bench_.total_us, 1e-4);
 
-        if (!ImGui::BeginChild("PerfScrollArea", ImVec2(0.0f, 0.0f), false)) {
-            ImGui::EndChild();
-            return;
-        }
-
-        // --- Card 1: Clean Header + 4 Spacious 3-Line KPI Cards ---
+        // --- Top Selector Bar: Choose a Stat to Compare ---
         ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
         ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 16.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 12.0f));
 
-        if (ImGui::BeginChild("PerfTopKpis", ImVec2(0.0f, 148.0f), ImGuiChildFlags_Borders)) {
+        if (ImGui::BeginChild("StatSelectorBar", ImVec2(0.0f, 88.0f), ImGuiChildFlags_Borders)) {
             ImGui::PushFont(fonts_.heading);
-            ImGui::Text("Contract-Based vs. Naive Monolithic — Live Summary (N = %zu)", ref_n);
+            ImGui::TextUnformatted("Performance Comparison — Select a Metric to Inspect");
             ImGui::PopFont();
 
             ImGui::SameLine();
-            ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 260.0f);
+            ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 256.0f);
             ImGui::PushStyleColor(ImGuiCol_Button, brand_green_color);
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, brand_green_hover);
             ImGui::PushStyleColor(ImGuiCol_ButtonActive, brand_green_active);
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
             ImGui::PushFont(fonts_.body_bold);
-            if (ImGui::Button("Run Live Benchmark (N=3..5)", ImVec2(240.0f, 30.0f))) {
+            if (ImGui::Button("Run Live Benchmark (N=3..5)", ImVec2(236.0f, 28.0f))) {
                 start_live_benchmark_async();
             }
             ImGui::PopFont();
             ImGui::PopStyleColor(4);
 
-            ImGui::Dummy(ImVec2(0.0f, 6.0f));
-
-            const float kpi_w = (ImGui::GetContentRegionAvail().x - 36.0f) / 4.0f;
-            auto draw_kpi = [&](const char* id, const char* label, const std::string& val, const std::string& sub, ImVec4 val_col) {
-                ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_alt_color);
-                ImGui::PushStyleColor(ImGuiCol_Border, border_subtle_color);
-                ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 6.0f);
-                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 9.0f));
-                if (ImGui::BeginChild(id, ImVec2(kpi_w, 76.0f), ImGuiChildFlags_Borders)) {
-                    ImGui::PushFont(fonts_.small_muted);
-                    ImGui::TextColored(text_muted_color, "%s", label);
-                    ImGui::PopFont();
-                    ImGui::PushFont(fonts_.stat_value);
-                    ImGui::TextColored(val_col, "%s", val.c_str());
-                    ImGui::PopFont();
-                    ImGui::PushFont(fonts_.small_muted);
-                    ImGui::TextColored(text_muted_color, "%s", sub.c_str());
-                    ImGui::PopFont();
-                }
-                ImGui::EndChild();
-                ImGui::PopStyleVar(2);
-                ImGui::PopStyleColor(2);
-            };
-
-            const double speedup = ref.measured ? (ref.mono_total_us / c_tot) : 0.0;
-            std::ostringstream sp_str;
-            if (speedup >= 1e6) sp_str << std::fixed << std::setprecision(1) << (speedup / 1e6) << "M x";
-            else if (speedup >= 1e3) sp_str << std::fixed << std::setprecision(1) << (speedup / 1e3) << "k x";
-            else sp_str << std::fixed << std::setprecision(0) << speedup << " x";
-
-            const double mem_ratio = ref.measured ? (static_cast<double>(ref.mono_bytes) / 72.0) : 0.0;
-            std::ostringstream mr_str;
-            if (mem_ratio >= 1e6) mr_str << std::fixed << std::setprecision(2) << (mem_ratio / 1e6) << "M x";
-            else if (mem_ratio >= 1e3) mr_str << std::fixed << std::setprecision(1) << (mem_ratio / 1e3) << "k x";
-            else mr_str << std::fixed << std::setprecision(0) << mem_ratio << " x";
-
-            const double perm = (ref.measured && ref.mono_total_actions > 0)
-                              ? 100.0 * ref.mono_avg_safe / static_cast<double>(ref.mono_total_actions)
-                              : 0.0;
-            std::ostringstream perm_str;
-            perm_str << std::fixed << std::setprecision(1) << perm << "%";
-
-            const double energy_save = (ref.measured && ref.contract_mean_u > 0.0)
-                                     ? 100.0 * (ref.contract_mean_u - ref.mono_mean_u) / ref.contract_mean_u
-                                     : 0.0;
-            std::ostringstream en_str;
-            en_str << std::fixed << std::setprecision(1) << "-" << energy_save << "%";
-
-            draw_kpi("kpi1", "Synthesis Speedup (Contract)", sp_str.str(),
-                     format_duration_us(c_tot) + " vs " + format_duration_us(ref.mono_total_us),
-                     brand_green_color);
-            ImGui::SameLine(0.0f, 12.0f);
-            draw_kpi("kpi2", "Memory Reduction (Contract)", mr_str.str(),
-                     "72 B vs " + format_bytes_gui(ref.mono_bytes),
-                     brand_green_color);
-            ImGui::SameLine(0.0f, 12.0f);
-            draw_kpi("kpi3", "Monolithic Permissiveness", perm_str.str(),
-                     "Safe global actions (vs 33.3%/room)", badge_amber_color);
-            ImGui::SameLine(0.0f, 12.0f);
-            draw_kpi("kpi4", "Monolithic Energy Savings", en_str.str(),
-                     "100-tick warm start (0.276 vs 0.300)", badge_amber_color);
-        }
-        ImGui::EndChild();
-        ImGui::PopStyleVar(3);
-        ImGui::PopStyleColor(2);
-
-        ImGui::Dummy(ImVec2(0.0f, 12.0f));
-
-        // --- Card 2: Two Roomy Log-Scale Charts ---
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
-        ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 16.0f));
-
-        if (ImGui::BeginChild("PerfChartsCard", ImVec2(0.0f, 266.0f), ImGuiChildFlags_Borders)) {
-            const float half_w = (ImGui::GetContentRegionAvail().x - 24.0f) * 0.5f;
-            if (ImGui::BeginChild("ChartLeft", ImVec2(half_w, 0.0f), false)) {
-                draw_log_scaling_chart("Offline Synthesis Time (T_abs + T_ctrl, log scale)",
-                                       "us", comp_entries_, c_tot, false, fonts_);
-            }
-            ImGui::EndChild();
-            ImGui::SameLine(0.0f, 24.0f);
-            if (ImGui::BeginChild("ChartRight", ImVec2(half_w, 0.0f), false)) {
-                draw_log_scaling_chart("Controller Memory Footprint (Packed Bytes, log scale)",
-                                       "B", comp_entries_, 72.0, true, fonts_);
-            }
-            ImGui::EndChild();
-        }
-        ImGui::EndChild();
-        ImGui::PopStyleVar(3);
-        ImGui::PopStyleColor(2);
-
-        ImGui::Dummy(ImVec2(0.0f, 12.0f));
-
-        // --- Card 3: Complete Quantitative Side-by-Side Benchmark Table ---
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
-        ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 16.0f));
-
-        if (ImGui::BeginChild("PerfTableCard", ImVec2(0.0f, 286.0f), ImGuiChildFlags_Borders)) {
-            ImGui::PushFont(fonts_.heading);
-            ImGui::TextUnformatted("Quantitative Scaling Comparison (Offline Synthesis, Memory & 100-Tick Energy)");
-            ImGui::PopFont();
             ImGui::Spacing();
 
-            if (ImGui::BeginTable("FullPerfTable", 9,
-                                  ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
-                                  | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
-                                  | ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("N", ImGuiTableColumnFlags_WidthStretch, 0.55f);
-                ImGui::TableSetupColumn("Contract Total", ImGuiTableColumnFlags_WidthStretch, 0.95f);
-                ImGui::TableSetupColumn("Mono T_abs", ImGuiTableColumnFlags_WidthStretch, 0.90f);
-                ImGui::TableSetupColumn("Mono T_ctrl", ImGuiTableColumnFlags_WidthStretch, 0.90f);
-                ImGui::TableSetupColumn("Mono Total", ImGuiTableColumnFlags_WidthStretch, 1.00f);
-                ImGui::TableSetupColumn("Speedup", ImGuiTableColumnFlags_WidthStretch, 0.90f);
-                ImGui::TableSetupColumn("Mono RAM", ImGuiTableColumnFlags_WidthStretch, 0.95f);
-                ImGui::TableSetupColumn("Safe Acts (M)", ImGuiTableColumnFlags_WidthStretch, 1.05f);
-                ImGui::TableSetupColumn("Mean u (C / M)", ImGuiTableColumnFlags_WidthStretch, 1.10f);
-                ImGui::TableSetupScrollFreeze(0, 1);
+            // 7 crisp metric selector pills
+            constexpr const char* stat_pills[] = {
+                "Synthesis Time",
+                "Memory (RAM)",
+                "Permissiveness",
+                "Closed-Loop Energy",
+                "Online Latency",
+                "State Action Compare",
+                "Full Matrix",
+            };
+            ImGui::PushFont(fonts_.body_bold);
+            for (int idx = 0; idx < static_cast<int>(IM_ARRAYSIZE(stat_pills)); ++idx) {
+                if (idx > 0) ImGui::SameLine(0.0f, 8.0f);
+                const bool active = (selected_stat_ == idx);
+                if (active) {
+                    ImGui::PushStyleColor(ImGuiCol_Button, brand_green_color);
+                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, brand_green_hover);
+                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, brand_green_active);
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+                } else {
+                    ImGui::PushStyleColor(ImGuiCol_Button, btn_light_color);
+                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, btn_light_hover);
+                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, btn_light_active);
+                    ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
+                }
+                if (ImGui::Button(stat_pills[idx], ImVec2(0.0f, 28.0f))) {
+                    selected_stat_ = idx;
+                }
+                ImGui::PopStyleColor(4);
+            }
+            ImGui::PopFont();
+        }
+        ImGui::EndChild();
+        ImGui::PopStyleVar(3);
+        ImGui::PopStyleColor(2);
 
-                ImGui::PushFont(fonts_.body_bold);
-                ImGui::TableHeadersRow();
-                ImGui::PopFont();
+        ImGui::Dummy(ImVec2(0.0f, 10.0f));
 
-                const std::array<std::size_t, 8> ns{3, 4, 5, 6, 7, 8, 10, 1000000};
-                for (std::size_t n : ns) {
-                    ImGui::TableNextRow(ImGuiTableRowFlags_None, 25.0f);
-                    const bool has_meas = (n < comp_entries_.size() && comp_entries_[n].measured);
-                    const auto est = estimate_monolithic_complexity(n);
+        // --- Main Focused Comparison Card (Spacious, Single-Focus, Uncluttered) ---
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
+        ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22.0f, 18.0f));
 
-                    ImGui::TableNextColumn();
+        if (ImGui::BeginChild("StatDetailCard", ImVec2(0.0f, ImGui::GetContentRegionAvail().y), ImGuiChildFlags_Borders)) {
+            if (selected_stat_ == 0) {
+                // =============================================================
+                // STAT 0: OFFLINE SYNTHESIS TIME (T_abs + T_ctrl)
+                // =============================================================
+                draw_log_scaling_chart("Offline Synthesis Time: Contract O(1) vs. Naive Monolithic O(30^N * v^N)",
+                                       "us", comp_entries_, c_tot, false, fonts_, 235.0f);
+                ImGui::Dummy(ImVec2(0.0f, 10.0f));
+
+                if (ImGui::BeginTable("TimeStatTable", 6,
+                                      ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
+                                      | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
+                                      | ImGuiTableFlags_SizingStretchProp)) {
+                    ImGui::TableSetupColumn("Rooms N", ImGuiTableColumnFlags_WidthStretch, 0.7f);
+                    ImGui::TableSetupColumn("Contract Total (O(1))", ImGuiTableColumnFlags_WidthStretch, 1.1f);
+                    ImGui::TableSetupColumn("Monolithic T_abs", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                    ImGui::TableSetupColumn("Monolithic T_ctrl", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                    ImGui::TableSetupColumn("Monolithic Total", ImGuiTableColumnFlags_WidthStretch, 1.1f);
+                    ImGui::TableSetupColumn("Contract Speedup", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                    ImGui::TableSetupScrollFreeze(0, 1);
                     ImGui::PushFont(fonts_.body_bold);
-                    ImGui::Text("%zu", n);
+                    ImGui::TableHeadersRow();
                     ImGui::PopFont();
 
-                    ImGui::TableNextColumn();
-                    ImGui::TextColored(success_green_color, "%s (72 B)", format_duration_us(c_tot).c_str());
-
-                    if (has_meas) {
-                        const auto& e = comp_entries_[n];
+                    for (std::size_t n : {3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 10ULL, 1000000ULL}) {
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 25.0f);
+                        const bool meas = (n < comp_entries_.size() && comp_entries_[n].measured);
                         ImGui::TableNextColumn();
-                        ImGui::Text("%s", format_duration_us(e.mono_abs_us).c_str());
-                        ImGui::TableNextColumn();
-                        ImGui::Text("%s", format_duration_us(e.mono_ctrl_us).c_str());
-                        ImGui::TableNextColumn();
-                        ImGui::TextColored(n >= 5 ? badge_amber_color : text_primary_color,
-                                           "%s", format_duration_us(e.mono_total_us).c_str());
-                        ImGui::TableNextColumn();
-                        const double sp = e.mono_total_us / c_tot;
                         ImGui::PushFont(fonts_.body_bold);
-                        if (sp >= 1e6) ImGui::TextColored(brand_green_color, "%.1fM x", sp / 1e6);
-                        else if (sp >= 1e3) ImGui::TextColored(brand_green_color, "%.1fk x", sp / 1e3);
-                        else ImGui::TextColored(brand_green_color, "%.0f x", sp);
+                        ImGui::Text("%zu", n);
                         ImGui::PopFont();
                         ImGui::TableNextColumn();
-                        ImGui::Text("%s", format_bytes_gui(e.mono_bytes).c_str());
-                        ImGui::TableNextColumn();
-                        ImGui::Text("%.1f / %zu", e.mono_avg_safe, e.mono_total_actions);
-                        ImGui::TableNextColumn();
-                        if (e.mono_mean_u > 0.0) {
-                            ImGui::Text("%.3f / %.3f", e.contract_mean_u, e.mono_mean_u);
+                        ImGui::TextColored(success_green_color, "%s", format_duration_us(c_tot).c_str());
+
+                        if (meas) {
+                            const auto& e = comp_entries_[n];
+                            ImGui::TableNextColumn(); ImGui::Text("%s", format_duration_us(e.mono_abs_us).c_str());
+                            ImGui::TableNextColumn(); ImGui::Text("%s", format_duration_us(e.mono_ctrl_us).c_str());
+                            ImGui::TableNextColumn(); ImGui::TextColored(n >= 5 ? badge_amber_color : text_primary_color,
+                                                                         "%s", format_duration_us(e.mono_total_us).c_str());
+                            const double sp = e.mono_total_us / c_tot;
+                            ImGui::TableNextColumn();
+                            ImGui::PushFont(fonts_.body_bold);
+                            if (sp >= 1e6) ImGui::TextColored(brand_green_color, "%.1fM x faster", sp / 1e6);
+                            else if (sp >= 1e3) ImGui::TextColored(brand_green_color, "%.1fk x faster", sp / 1e3);
+                            else ImGui::TextColored(brand_green_color, "%.0f x faster", sp);
+                            ImGui::PopFont();
+                        } else if (n == 5) {
+                            ImGui::TableNextColumn(); ImGui::TextColored(text_muted_color, "Click Run Live");
+                            ImGui::TableNextColumn(); ImGui::TextColored(text_muted_color, "Click Run Live");
+                            ImGui::TableNextColumn(); ImGui::TextColored(badge_amber_color, "~2.7 s");
+                            ImGui::TableNextColumn(); ImGui::TextColored(brand_green_color, "~17.7M x faster");
                         } else {
-                            ImGui::Text("0.300 / -");
+                            ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "Intractable");
+                            ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "Intractable");
+                            ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "%s", estimate_monolithic_time_text(n).c_str());
+                            ImGui::TableNextColumn(); ImGui::TextColored(brand_green_color, n == 1000000 ? "Infinite" : "> 10^9 x faster");
                         }
-                    } else if (n == 5) {
-                        ImGui::TableNextColumn(); ImGui::TextColored(text_muted_color, "Click Run");
-                        ImGui::TableNextColumn(); ImGui::TextColored(text_muted_color, "Click Run");
-                        ImGui::TableNextColumn(); ImGui::TextColored(badge_amber_color, "~2.7 s");
-                        ImGui::TableNextColumn(); ImGui::TextColored(brand_green_color, "~17.7M x");
-                        ImGui::TableNextColumn(); ImGui::TextColored(badge_amber_color, "93.2 MiB");
-                        ImGui::TableNextColumn(); ImGui::TextColored(text_muted_color, "193 / 243");
-                        ImGui::TableNextColumn(); ImGui::TextColored(text_muted_color, "0.300 / 0.276");
-                    } else {
-                        ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "Intractable");
-                        ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "Intractable");
-                        ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "%s", estimate_monolithic_time_text(n).c_str());
-                        ImGui::TableNextColumn(); ImGui::TextColored(brand_green_color, "> 10^9 x");
-                        ImGui::TableNextColumn();
-                        if (est.overflow) {
-                            ImGui::TextColored(error_red_color, "> 10^80 B");
-                        } else {
-                            ImGui::TextColored(error_red_color, "%s",
-                                               format_bytes_gui(est.transition_table_bytes + est.policy_bytes).c_str());
-                        }
-                        ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "OOM");
-                        ImGui::TableNextColumn(); ImGui::TextColored(success_green_color, "0.300 / N/A");
                     }
+                    ImGui::EndTable();
                 }
-                ImGui::EndTable();
-            }
-        }
-        ImGui::EndChild();
-        ImGui::PopStyleVar(3);
-        ImGui::PopStyleColor(2);
+            } else if (selected_stat_ == 1) {
+                // =============================================================
+                // STAT 1: MEMORY FOOTPRINT (RAM)
+                // =============================================================
+                draw_log_scaling_chart("Controller Memory Footprint: Contract 72 B vs. Naive Monolithic 4 * 30^N B",
+                                       "B", comp_entries_, 72.0, true, fonts_, 235.0f);
+                ImGui::Dummy(ImVec2(0.0f, 10.0f));
 
-        ImGui::Dummy(ImVec2(0.0f, 12.0f));
-
-        // --- Card 4: Full Architectural & Engineering Trade-Off Matrix ---
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_color);
-        ImGui::PushStyleColor(ImGuiCol_Border, border_card_color);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 16.0f));
-
-        if (ImGui::BeginChild("PerfMatrixCard", ImVec2(0.0f, 300.0f), ImGuiChildFlags_Borders)) {
-            ImGui::PushFont(fonts_.heading);
-            ImGui::TextUnformatted("Complete Architectural & Engineering Comparison");
-            ImGui::PopFont();
-            ImGui::Spacing();
-
-            if (ImGui::BeginTable("ArchMatrixTable", 3,
-                                  ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
-                                  | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Comparison Criterion", ImGuiTableColumnFlags_WidthStretch, 0.70f);
-                ImGui::TableSetupColumn("Contract-Based (Decentralized)", ImGuiTableColumnFlags_WidthStretch, 1.15f);
-                ImGui::TableSetupColumn("Naive Monolithic (Centralized)", ImGuiTableColumnFlags_WidthStretch, 1.15f);
-
-                ImGui::PushFont(fonts_.body_bold);
-                ImGui::TableHeadersRow();
-                ImGui::PopFont();
-
-                struct MatrixRow {
-                    const char* criterion;
-                    const char* contract_txt;
-                    const char* mono_txt;
-                    bool contract_win;
-                };
-                const MatrixRow mrows[] = {
-                    {"Offline Time Complexity",
-                     "O(1) constant (~0.15 us for any N)",
-                     "O(30^N * v^N) exponential (~2.72 s at N=5; >2 min at N=6)", true},
-                    {"Offline Memory Footprint",
-                     "O(1) constant — 72 B shared policy (4.7 MiB process RSS)",
-                     "O(30^N) — 93.2 MiB at N=5; 2.72 GiB at N=6; 81.5 GiB at N=7", true},
-                    {"Maximum Practical Scale",
-                     "Arbitrary N (verified up to N = 1,000,000 rooms)",
-                     "N <= 5 on standard laptop hardware (RAM wall at N >= 6)", true},
-                    {"Formal Safety Guarantee",
-                     "100.0% of [17, 22]^N certified via circular induction",
-                     "100.0% of [17, 22]^N certified via global fixed point", true},
-                    {"Runtime Communication",
-                     "Zero inter-room communication (local temperature only)",
-                     "Full centralized sensing of all N rooms at every tick", true},
-                    {"Action Permissiveness",
-                     "Conservative: 1 / 3 safe per room (u = 0.3)",
-                     "High: 79.5% - 87.3% of all 3^N global action vectors safe", false},
-                    {"Closed-Loop Energy",
-                     "Mean u = 0.300 (smooth; +10% above 0.2727 physical floor)",
-                     "Mean u = 0.276 - 0.291 (-3% to -8% savings via OFF pulses)", false},
-                    {"Online Step Latency",
-                     "1.9x - 2.5x faster lookup (~9.2 ns/room-tick at N=10^6)",
-                     "Base-10 encoding + large table lookup + base-3 decoding", true},
-                    {"Recommended Use Case",
-                     "Any real-world multi-room building (N >= 5)",
-                     "Small benchmark buildings (N <= 4) prioritizing energy", true},
-                };
-
-                for (const auto& r : mrows) {
-                    ImGui::TableNextRow(ImGuiTableRowFlags_None, 24.0f);
-                    ImGui::TableNextColumn();
+                if (ImGui::BeginTable("MemStatTable", 6,
+                                      ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
+                                      | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
+                                      | ImGuiTableFlags_SizingStretchProp)) {
+                    ImGui::TableSetupColumn("Rooms N", ImGuiTableColumnFlags_WidthStretch, 0.7f);
+                    ImGui::TableSetupColumn("Contract States / RAM", ImGuiTableColumnFlags_WidthStretch, 1.15f);
+                    ImGui::TableSetupColumn("Monolithic States (10^N)", ImGuiTableColumnFlags_WidthStretch, 1.15f);
+                    ImGui::TableSetupColumn("Monolithic Pairs (30^N)", ImGuiTableColumnFlags_WidthStretch, 1.15f);
+                    ImGui::TableSetupColumn("Monolithic Packed RAM", ImGuiTableColumnFlags_WidthStretch, 1.1f);
+                    ImGui::TableSetupColumn("RAM Reduction", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                    ImGui::TableSetupScrollFreeze(0, 1);
                     ImGui::PushFont(fonts_.body_bold);
-                    ImGui::TextUnformatted(r.criterion);
+                    ImGui::TableHeadersRow();
                     ImGui::PopFont();
 
-                    ImGui::TableNextColumn();
-                    ImGui::TextColored(r.contract_win ? success_green_color : text_primary_color,
-                                       "%s", r.contract_txt);
+                    for (std::size_t n : {3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 10ULL, 1000000ULL}) {
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 25.0f);
+                        const auto est = estimate_monolithic_complexity(n);
+                        ImGui::TableNextColumn();
+                        ImGui::PushFont(fonts_.body_bold);
+                        ImGui::Text("%zu", n);
+                        ImGui::PopFont();
 
-                    ImGui::TableNextColumn();
-                    ImGui::TextColored(r.contract_win ? text_primary_color : badge_amber_color,
-                                       "%s", r.mono_txt);
+                        ImGui::TableNextColumn();
+                        ImGui::TextColored(success_green_color, "10 cells  |  72 B");
+
+                        if (est.overflow) {
+                            ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "10^%zu", n);
+                            ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "30^%zu", n);
+                            ImGui::TableNextColumn(); ImGui::TextColored(error_red_color, "Exceeds 64-bit / universe");
+                            ImGui::TableNextColumn(); ImGui::TextColored(brand_green_color, "Infinite");
+                        } else {
+                            const std::uint64_t bytes = est.transition_table_bytes + est.policy_bytes;
+                            ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(est.states));
+                            ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(est.state_action_pairs));
+                            ImGui::TableNextColumn();
+                            ImGui::TextColored(n >= 6 ? error_red_color : (n == 5 ? badge_amber_color : text_primary_color),
+                                               "%s", format_bytes_gui(bytes).c_str());
+                            const double ratio = static_cast<double>(bytes) / 72.0;
+                            ImGui::TableNextColumn();
+                            ImGui::PushFont(fonts_.body_bold);
+                            if (ratio >= 1e9) ImGui::TextColored(brand_green_color, "%.1fB x less", ratio / 1e9);
+                            else if (ratio >= 1e6) ImGui::TextColored(brand_green_color, "%.2fM x less", ratio / 1e6);
+                            else if (ratio >= 1e3) ImGui::TextColored(brand_green_color, "%.1fk x less", ratio / 1e3);
+                            else ImGui::TextColored(brand_green_color, "%.0f x less", ratio);
+                            ImGui::PopFont();
+                        }
+                    }
+                    ImGui::EndTable();
                 }
-                ImGui::EndTable();
+            } else if (selected_stat_ == 2) {
+                // =============================================================
+                // STAT 2: ACTION PERMISSIVENESS (% OF 3^N SAFE GLOBAL ACTIONS)
+                // =============================================================
+                std::vector<BarSeriesItem> items;
+                for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
+                    const double total_act = std::pow(3.0, static_cast<double>(n));
+                    const double c_perm = 100.0 / total_act;
+                    double m_perm = (n == 3) ? 87.34 : (n == 4 ? 84.86 : 79.49);
+                    const bool meas = comp_entries_[n].measured;
+                    if (meas && comp_entries_[n].mono_total_actions > 0) {
+                        m_perm = 100.0 * comp_entries_[n].mono_avg_safe
+                               / static_cast<double>(comp_entries_[n].mono_total_actions);
+                    }
+                    items.push_back({"N = " + std::to_string(n) + " (|U|=" + std::to_string(static_cast<int>(total_act)) + ")",
+                                     c_perm, m_perm, meas});
+                }
+                draw_grouped_bar_chart("Global Action Permissiveness (% of 3^N Action Vectors Certified Safe)",
+                                       "%", items, 0.0, 100.0, "%.1f%%", std::nullopt, fonts_);
+                ImGui::Dummy(ImVec2(0.0f, 12.0f));
+
+                ImGui::TextWrapped(
+                    "Why Monolithic is more permissive: Knowing exact 0.5 °C neighbor bins narrows one-step thermal "
+                    "uncertainty from 4.5 °C down to <= 0.48 °C, allowing u = 0.0 (OFF) in 92.0%% of local neighborhoods "
+                    "and u = 0.6 (High) in 94.0%%. Under worst-case contract bounds [15.30, 19.80] °C, only u = 0.3 "
+                    "(33.3%% per room, 1/3^N globally) is robustly safe.");
+                ImGui::Spacing();
+
+                if (ImGui::BeginTable("PermTable", 5,
+                                      ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
+                                      | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp)) {
+                    ImGui::TableSetupColumn("Rooms N");
+                    ImGui::TableSetupColumn("Total Global Actions (3^N)");
+                    ImGui::TableSetupColumn("Contract Safe Actions");
+                    ImGui::TableSetupColumn("Monolithic Avg Safe Actions");
+                    ImGui::TableSetupColumn("Monolithic Permissiveness");
+                    ImGui::PushFont(fonts_.body_bold);
+                    ImGui::TableHeadersRow();
+                    ImGui::PopFont();
+                    for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
+                        const std::size_t tot = static_cast<std::size_t>(std::pow(3.0, static_cast<double>(n)));
+                        const bool meas = comp_entries_[n].measured;
+                        const double avg = meas ? comp_entries_[n].mono_avg_safe
+                                                : (n == 3 ? 23.58 : (n == 4 ? 68.74 : 193.15));
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 26.0f);
+                        ImGui::TableNextColumn(); ImGui::Text("N = %zu", n);
+                        ImGui::TableNextColumn(); ImGui::Text("%zu", tot);
+                        ImGui::TableNextColumn(); ImGui::TextColored(brand_green_color, "1 / %zu (%.2f%%)", tot, 100.0 / tot);
+                        ImGui::TableNextColumn(); ImGui::TextColored(badge_amber_color, "%.2f / %zu%s", avg, tot, meas ? "" : " (ref)");
+                        ImGui::TableNextColumn(); ImGui::TextColored(badge_amber_color, "%.1f%%", 100.0 * avg / tot);
+                    }
+                    ImGui::EndTable();
+                }
+            } else if (selected_stat_ == 3) {
+                // =============================================================
+                // STAT 3: CLOSED-LOOP HEATER ENERGY (100-TICK WARM START)
+                // =============================================================
+                std::vector<BarSeriesItem> items;
+                for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
+                    const bool meas = comp_entries_[n].measured && comp_entries_[n].mono_mean_u > 0.0;
+                    const double c_u = meas ? comp_entries_[n].contract_mean_u : 0.3000;
+                    const double m_u = meas ? comp_entries_[n].mono_mean_u : 0.2760;
+                    items.push_back({"N = " + std::to_string(n) + " (Warm Start)", c_u, m_u, meas});
+                }
+                const double u_floor = 0.045 * 18.0 / (0.090 * 33.0); // 0.2727
+                draw_grouped_bar_chart("Closed-Loop Mean Heater Effort (100 Ticks, Warm 22 °C Start)",
+                                       "u", items, 0.24, 0.32, "%.3f",
+                                       std::make_pair(u_floor, "Thermodynamic Floor u_eq(17 °C) = 0.2727"), fonts_);
+                ImGui::Dummy(ImVec2(0.0f, 12.0f));
+
+                ImGui::TextWrapped(
+                    "Thermodynamic Trade-off: Keeping rooms >= 17.0 °C against -1 °C outside air physically requires at "
+                    "least u_eq = 0.2727 in steady state. Contract-based control (u = 0.300) sits within 10.0%% of this "
+                    "absolute physical floor with zero valve chattering, while Monolithic saves 3.0%% - 8.0%% by pulsing u = 0.0.");
+                ImGui::Spacing();
+
+                if (ImGui::BeginTable("EnergyTable", 5,
+                                      ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
+                                      | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp)) {
+                    ImGui::TableSetupColumn("Rooms N");
+                    ImGui::TableSetupColumn("Contract Mean u");
+                    ImGui::TableSetupColumn("Monolithic Mean u");
+                    ImGui::TableSetupColumn("Monolithic Savings");
+                    ImGui::TableSetupColumn("Contract Overhead vs Physical Floor");
+                    ImGui::PushFont(fonts_.body_bold);
+                    ImGui::TableHeadersRow();
+                    ImGui::PopFont();
+                    for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
+                        const bool meas = comp_entries_[n].measured && comp_entries_[n].mono_mean_u > 0.0;
+                        const double cu = meas ? comp_entries_[n].contract_mean_u : 0.3000;
+                        const double mu = meas ? comp_entries_[n].mono_mean_u : 0.2760;
+                        const double save = 100.0 * (cu - mu) / cu;
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 26.0f);
+                        ImGui::TableNextColumn(); ImGui::Text("N = %zu", n);
+                        ImGui::TableNextColumn(); ImGui::TextColored(brand_green_color, "%.4f", cu);
+                        ImGui::TableNextColumn(); ImGui::TextColored(badge_amber_color, "%.4f%s", mu, meas ? "" : " (ref)");
+                        ImGui::TableNextColumn(); ImGui::TextColored(badge_amber_color, "-%.1f%%", save);
+                        ImGui::TableNextColumn(); ImGui::Text("+%.1f%% above 0.2727", 100.0 * (cu - u_floor) / u_floor);
+                    }
+                    ImGui::EndTable();
+                }
+            } else if (selected_stat_ == 4) {
+                // =============================================================
+                // STAT 4: ONLINE SIMULATION LATENCY (100 TICKS)
+                // =============================================================
+                std::vector<BarSeriesItem> items;
+                double max_us = 10.0;
+                for (std::size_t n : {3ULL, 4ULL, 5ULL}) {
+                    const bool meas = comp_entries_[n].measured && comp_entries_[n].mono_sim_us > 0.0;
+                    const double cs = meas ? comp_entries_[n].contract_sim_us : (n == 3 ? 2.95 : (n == 4 ? 3.82 : 4.46));
+                    const double ms = meas ? comp_entries_[n].mono_sim_us : (n == 3 ? 7.28 : (n == 4 ? 7.89 : 8.32));
+                    max_us = std::max({max_us, cs * 1.25, ms * 1.25});
+                    items.push_back({"N = " + std::to_string(n) + " (100 ticks)", cs, ms, meas});
+                }
+                draw_grouped_bar_chart("Online Execution Latency for 100 Simulation Ticks (microseconds, lower is better)",
+                                       "us", items, 0.0, max_us, "%.1f", std::nullopt, fonts_);
+                ImGui::Dummy(ImVec2(0.0f, 12.0f));
+
+                ImGui::TextWrapped(
+                    "Why Contract-Based is ~2x faster online: Each room performs an L1-cached 1D bitmask lookup instead of "
+                    "base-10 global state encoding, random access into a multi-megabyte policy table, and base-3 action decoding. "
+                    "At N = 1,000,000 rooms, Contract-Based simulates 50 ticks in ~462 ms (9.24 ns per room-tick, >108M room updates/s).");
+            } else if (selected_stat_ == 5) {
+                // =============================================================
+                // STAT 5: INTERACTIVE STATE-BY-STATE ACTION COMPARISON
+                // =============================================================
+                ImGui::PushFont(fonts_.heading);
+                ImGui::TextUnformatted("Interactive State Comparison — Pick Any Building State");
+                ImGui::PopFont();
+                ImGui::TextColored(text_muted_color,
+                    "Choose room temperature bins (q_0 .. q_{N-1}) and directly compare what the Contract-Based vs. Naive Monolithic controller does.");
+                ImGui::Spacing();
+
+                // N selector & sync button
+                ImGui::TextUnformatted("Rooms N:");
+                ImGui::SameLine(0.0f, 10.0f);
+                for (int n : {3, 4, 5}) {
+                    if (n > 3) ImGui::SameLine(0.0f, 6.0f);
+                    const bool avail = cached_mono_policies_[n].has_value();
+                    const bool sel = (state_cmp_rooms_ == n);
+                    ImGui::BeginDisabled(!avail);
+                    if (sel) {
+                        ImGui::PushStyleColor(ImGuiCol_Button, brand_green_color);
+                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+                    } else {
+                        ImGui::PushStyleColor(ImGuiCol_Button, btn_light_color);
+                        ImGui::PushStyleColor(ImGuiCol_Text, text_primary_color);
+                    }
+                    std::string btxt = "N = " + std::to_string(n) + (avail ? "" : " (Run Live)");
+                    if (ImGui::Button(btxt.c_str(), ImVec2(0.0f, 28.0f))) {
+                        state_cmp_rooms_ = n;
+                    }
+                    ImGui::PopStyleColor(2);
+                    ImGui::EndDisabled();
+                }
+
+                ImGui::SameLine(0.0f, 18.0f);
+                if (ImGui::Button("Sync to Live Building", ImVec2(175.0f, 28.0f))) {
+                    const auto temps = building_.temperatures();
+                    const std::size_t k = std::min<std::size_t>(temps.size(), static_cast<std::size_t>(state_cmp_rooms_));
+                    for (std::size_t i = 0; i < k; ++i) {
+                        state_cmp_bins_[i] = quantize(temps[i]).value_or(5);
+                    }
+                }
+
+                ImGui::Spacing();
+
+                // Room bin sliders
+                const int N = state_cmp_rooms_;
+                for (int i = 0; i < N; ++i) {
+                    const double lo = min_temperature + 0.5 * state_cmp_bins_[i];
+                    std::ostringstream lbl, fmt;
+                    lbl << "Room " << (i + 1) << " (q_" << i << ")##cmp" << i;
+                    fmt << "Bin %d  [" << std::fixed << std::setprecision(1) << lo << ", " << (lo + 0.5) << " °C]";
+                    ImGui::SetNextItemWidth(340.0f);
+                    ImGui::SliderInt(lbl.str().c_str(), &state_cmp_bins_[i], 0, bin_count - 1, fmt.str().c_str());
+                }
+
+                ImGui::Dummy(ImVec2(0.0f, 12.0f));
+
+                // Side-by-side Result Cards for this exact chosen state
+                if (cached_mono_policies_[N]) {
+                    const auto& mpol = *cached_mono_policies_[N];
+                    std::size_t s = 0;
+                    std::size_t stride = 1;
+                    for (int i = 0; i < N; ++i) {
+                        s += static_cast<std::size_t>(state_cmp_bins_[i]) * stride;
+                        stride *= 10;
+                    }
+                    const auto m_act = summarize_monolithic_action(mpol.best_action[s], static_cast<std::size_t>(N));
+                    const std::uint16_t safe_cnt = mpol.safe_action_counts[s];
+
+                    // Build contract action vector string
+                    std::ostringstream c_vec;
+                    c_vec << std::fixed << std::setprecision(1) << "(";
+                    double c_sum = 0.0;
+                    for (int i = 0; i < N; ++i) {
+                        if (i > 0) c_vec << ", ";
+                        const double t_mid = min_temperature + 0.5 * state_cmp_bins_[i] + 0.25;
+                        const auto a = choose_action(controller_.policy, t_mid).value_or(1);
+                        const double u = heater_setting(a);
+                        c_vec << u;
+                        c_sum += u;
+                    }
+                    c_vec << ")";
+                    const double c_mean = c_sum / static_cast<double>(N);
+
+                    const float half_w = (ImGui::GetContentRegionAvail().x - 20.0f) * 0.5f;
+                    // Left Card: Contract-Based
+                    ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_alt_color);
+                    ImGui::PushStyleColor(ImGuiCol_Border, brand_green_color);
+                    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 14.0f));
+                    if (ImGui::BeginChild("StateCmpContract", ImVec2(half_w, 165.0f), ImGuiChildFlags_Borders)) {
+                        ImGui::PushFont(fonts_.heading);
+                        ImGui::TextColored(brand_green_color, "Contract-Based (Decentralized)");
+                        ImGui::PopFont();
+                        ImGui::Spacing();
+                        ImGui::Text("Heater Action Vector:  %s", c_vec.str().c_str());
+                        ImGui::Text("Mean Heater Effort:    %.3f", c_mean);
+                        ImGui::Text("Safe Actions at State: 1 / %zu (%.2f%%)",
+                                    mpol.action_count_global, 100.0 / static_cast<double>(mpol.action_count_global));
+                        ImGui::TextColored(success_green_color, "Sensing Needed: Local room sensor ONLY (zero comm)");
+                        ImGui::TextColored(success_green_color, "Lookup Memory:  72 B total (independent of N)");
+                    }
+                    ImGui::EndChild();
+                    ImGui::PopStyleVar(2);
+                    ImGui::PopStyleColor(2);
+
+                    ImGui::SameLine(0.0f, 20.0f);
+
+                    // Right Card: Naive Monolithic
+                    ImGui::PushStyleColor(ImGuiCol_ChildBg, bg_card_alt_color);
+                    ImGui::PushStyleColor(ImGuiCol_Border, error_red_color);
+                    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 14.0f));
+                    if (ImGui::BeginChild("StateCmpMono", ImVec2(half_w, 165.0f), ImGuiChildFlags_Borders)) {
+                        ImGui::PushFont(fonts_.heading);
+                        ImGui::TextColored(error_red_color, "Naive Monolithic (Centralized)");
+                        ImGui::PopFont();
+                        ImGui::Spacing();
+                        ImGui::PushFont(fonts_.body_bold);
+                        ImGui::TextColored(m_act.has_off ? success_green_color : text_primary_color,
+                                           "Heater Action Vector:  %s", m_act.text.c_str());
+                        ImGui::PopFont();
+                        const double step_save = 100.0 * (c_mean - m_act.mean_u) / std::max(c_mean, 1e-6);
+                        ImGui::Text("Mean Heater Effort:    %.3f  (%.1f%% lower at this state)", m_act.mean_u, step_save);
+                        ImGui::Text("Safe Actions at State: %u / %zu (%.1f%%)",
+                                    safe_cnt, mpol.action_count_global,
+                                    100.0 * static_cast<double>(safe_cnt) / static_cast<double>(mpol.action_count_global));
+                        ImGui::TextColored(badge_amber_color, "Sensing Needed: Global state #%zu across all %d rooms", s, N);
+                        ImGui::TextColored(error_red_color, "Lookup Memory:  %s (grows as 4 * 30^N)",
+                                           format_bytes_gui(comp_entries_[N].mono_bytes).c_str());
+                    }
+                    ImGui::EndChild();
+                    ImGui::PopStyleVar(2);
+                    ImGui::PopStyleColor(2);
+                }
+            } else {
+                // =============================================================
+                // STAT 6: FULL ARCHITECTURAL & ENGINEERING COMPARISON MATRIX
+                // =============================================================
+                ImGui::PushFont(fonts_.heading);
+                ImGui::TextUnformatted("Complete Architectural & Engineering Comparison Matrix");
+                ImGui::PopFont();
+                ImGui::Spacing();
+
+                if (ImGui::BeginTable("ArchMatrixTable", 3,
+                                      ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter
+                                      | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY
+                                      | ImGuiTableFlags_SizingStretchProp)) {
+                    ImGui::TableSetupColumn("Comparison Criterion", ImGuiTableColumnFlags_WidthStretch, 0.70f);
+                    ImGui::TableSetupColumn("Contract-Based (Decentralized)", ImGuiTableColumnFlags_WidthStretch, 1.15f);
+                    ImGui::TableSetupColumn("Naive Monolithic (Centralized)", ImGuiTableColumnFlags_WidthStretch, 1.15f);
+                    ImGui::TableSetupScrollFreeze(0, 1);
+
+                    ImGui::PushFont(fonts_.body_bold);
+                    ImGui::TableHeadersRow();
+                    ImGui::PopFont();
+
+                    struct MatrixRow {
+                        const char* criterion;
+                        const char* contract_txt;
+                        const char* mono_txt;
+                        bool contract_win;
+                    };
+                    const MatrixRow mrows[] = {
+                        {"Offline Time Complexity",
+                         "O(1) constant (~0.15 us for any N)",
+                         "O(30^N * v^N) exponential (~2.72 s at N=5; >2 min at N=6)", true},
+                        {"Offline Memory Footprint",
+                         "O(1) constant — 72 B shared policy (4.7 MiB process RSS)",
+                         "O(30^N) — 93.2 MiB at N=5; 2.72 GiB at N=6; 81.5 GiB at N=7", true},
+                        {"Maximum Practical Scale",
+                         "Arbitrary N (verified up to N = 1,000,000 rooms)",
+                         "N <= 5 on standard laptop hardware (RAM wall at N >= 6)", true},
+                        {"Formal Safety Guarantee",
+                         "100.0% of [17, 22]^N certified via circular induction",
+                         "100.0% of [17, 22]^N certified via global fixed point", true},
+                        {"Runtime Communication",
+                         "Zero inter-room communication (local temperature only)",
+                         "Full centralized sensing of all N rooms at every tick", true},
+                        {"Action Permissiveness",
+                         "Conservative: 1 / 3 safe per room (u = 0.3)",
+                         "High: 79.5% - 87.3% of all 3^N global action vectors safe", false},
+                        {"Closed-Loop Energy",
+                         "Mean u = 0.300 (smooth; +10% above 0.2727 physical floor)",
+                         "Mean u = 0.276 - 0.291 (-3% to -8% savings via OFF pulses)", false},
+                        {"Online Step Latency",
+                         "1.9x - 2.5x faster lookup (~9.2 ns/room-tick at N=10^6)",
+                         "Base-10 encoding + large table lookup + base-3 decoding", true},
+                        {"Recommended Use Case",
+                         "Any real-world multi-room building (N >= 5)",
+                         "Small benchmark buildings (N <= 4) prioritizing energy", true},
+                    };
+
+                    for (const auto& r : mrows) {
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, 30.0f);
+                        ImGui::TableNextColumn();
+                        ImGui::PushFont(fonts_.body_bold);
+                        ImGui::TextUnformatted(r.criterion);
+                        ImGui::PopFont();
+
+                        ImGui::TableNextColumn();
+                        ImGui::TextColored(r.contract_win ? success_green_color : text_primary_color,
+                                           "%s", r.contract_txt);
+
+                        ImGui::TableNextColumn();
+                        ImGui::TextColored(r.contract_win ? text_primary_color : badge_amber_color,
+                                           "%s", r.mono_txt);
+                    }
+                    ImGui::EndTable();
+                }
             }
         }
         ImGui::EndChild();
         ImGui::PopStyleVar(3);
         ImGui::PopStyleColor(2);
-
-        ImGui::EndChild();
     }
 };
 
