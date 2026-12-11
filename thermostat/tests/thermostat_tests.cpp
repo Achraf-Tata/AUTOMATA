@@ -164,6 +164,110 @@ void test_simulation() {
         building.step(policy);
     }
     require(building.tick() == 100, "A safe trajectory must remain nonblocking.");
+    require(std::abs(building.mean_heater_effort() - 0.3) < 1e-12,
+            "Contract controller always selects u = 0.3.");
+}
+
+// ============================================================================
+// Test 5: Naive Monolithic Abstraction Verification (3 Rooms, Exact Corners)
+// ============================================================================
+void test_monolithic_abstraction() {
+    const auto table = build_monolithic_abstraction(3);
+    require(table.rooms == 3 && table.state_count == 1000 && table.action_count_global == 27,
+            "3-room monolithic table must have 10^3 states and 3^3 actions.");
+
+    // Exhaustively compare packed monolithic transitions against double-precision 8-corner math.
+    for (int q0 = 0; q0 < bin_count; ++q0) {
+        for (int q1 = 0; q1 < bin_count; ++q1) {
+            for (int q2 = 0; q2 < bin_count; ++q2) {
+                const std::size_t state = static_cast<std::size_t>(q0 + 10 * q1 + 100 * q2);
+                const std::array<int, 3> q{q0, q1, q2};
+                for (std::size_t a = 0; a < 27; ++a) {
+                    const auto u = decode_global_action(a, 3);
+                    std::uint32_t expected = 0;
+                    for (int i = 0; i < 3; ++i) {
+                        const int left_idx = (i == 0) ? 2 : i - 1;
+                        const int right_idx = (i == 2) ? 0 : i + 1;
+                        long lower = std::numeric_limits<long>::max();
+                        long upper = std::numeric_limits<long>::min();
+                        for (double own : {17.0 + 0.5 * q[i], 17.5 + 0.5 * q[i]}) {
+                            for (double l : {17.0 + 0.5 * q[left_idx], 17.5 + 0.5 * q[left_idx]}) {
+                                for (double r : {17.0 + 0.5 * q[right_idx], 17.5 + 0.5 * q[right_idx]}) {
+                                    const long tick = std::lround(2000 * slide_update(own, l, r, 0.3 * u[i]));
+                                    lower = std::min(lower, tick);
+                                    upper = std::max(upper, tick);
+                                }
+                            }
+                        }
+                        if (lower < 34000 || upper > 44000) {
+                            expected = monolithic_unsafe_bit;
+                            break;
+                        }
+                        const int first = std::min(bin_count - 1, static_cast<int>((lower - 34000) / 1000));
+                        const int last = std::min(bin_count - 1, static_cast<int>((upper - 34000) / 1000));
+                        require(last - first <= 1, "Monolithic successor span must be at most 1 bin.");
+                        expected |= static_cast<std::uint32_t>(first & 0xF) << (5u * i);
+                        expected |= static_cast<std::uint32_t>((last - first) & 0x1) << (5u * i + 4u);
+                    }
+                    require(table.entries[state * 27 + a] == expected,
+                            "Monolithic transition entry disagrees with 8-corner floating-point calculation.");
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// Test 6: Naive Monolithic Synthesis, Fixed-Point Pruning & Energy Savings
+// ============================================================================
+void test_monolithic_synthesis_and_simulation() {
+    const auto mono = build_monolithic_controller(3);
+    require(mono.policy.winning_count == 1000, "All 1000 global states must be winning for N=3.");
+    require(certified_percentage(mono.policy) == 100.0, "Monolithic N=3 must certify 100% of cells.");
+    require(mono.policy.fixed_point_iterations == 1, "Monolithic N=3 converges in 1 pass.");
+    require(average_safe_actions_per_state(mono.policy) > 20.0,
+            "Monolithic policy must be strictly more permissive than the contract singleton.");
+
+    // Synthetic multi-iteration pruning test on a 3-room monolithic transition table:
+    // State 0 -> State 1 -> State 2 -> Unsafe; State 3 -> State 3 (self-loop).
+    MonolithicTransitions synthetic{};
+    synthetic.rooms = 3;
+    synthetic.state_count = 1000;
+    synthetic.action_count_global = 27;
+    synthetic.entries.assign(1000 * 27, monolithic_unsafe_bit);
+    auto pack_point = [](int q0, int q1, int q2) -> std::uint32_t {
+        return static_cast<std::uint32_t>(q0)
+             | (static_cast<std::uint32_t>(q1) << 5u)
+             | (static_cast<std::uint32_t>(q2) << 10u);
+    };
+    synthetic.entries[0 * 27 + 0] = pack_point(1, 0, 0); // State 0 -> State 1
+    synthetic.entries[1 * 27 + 0] = pack_point(2, 0, 0); // State 1 -> State 2
+    synthetic.entries[3 * 27 + 5] = pack_point(3, 0, 0); // State 3 -> State 3 (safe)
+    const auto pruned = synthesize_monolithic(synthetic);
+    require(pruned.winning_count == 1 && pruned.winning[3] == 1 && pruned.best_action[3] == 5,
+            "Monolithic fixed point must prune unsafe chains and keep only state 3.");
+    require(pruned.fixed_point_iterations >= 3, "Pruning chain of length 3 requires multiple iterations.");
+
+    // Closed-loop simulation & energy efficiency comparison vs contract
+    const auto contract_policy = build_controller().policy;
+    Building b_contract({21.5, 21.0, 21.8});
+    Building b_mono({21.5, 21.0, 21.8});
+    for (int tick = 0; tick < 100; ++tick) {
+        b_contract.step(contract_policy);
+        b_mono.step(mono.policy);
+    }
+    require(b_mono.tick() == 100, "Monolithic simulation must stay safely inside [17, 22] C.");
+    require(b_mono.mean_heater_effort() < b_contract.mean_heater_effort(),
+            "Minimum-energy monolithic controller must use strictly less heater power than contract.");
+
+    // Guard check: N = 6 must be rejected under default cap (N <= 5)
+    bool rejected_n6 = false;
+    try {
+        (void)build_monolithic_abstraction(6);
+    } catch (const std::invalid_argument&) {
+        rejected_n6 = true;
+    }
+    require(rejected_n6, "Monolithic abstraction must guard against N > monolithic_max_rooms.");
 }
 
 } // namespace
@@ -174,7 +278,9 @@ int main() {
         test_synthesis();
         test_room_count_input();
         test_simulation();
-        std::cout << "Thermostat tests passed.\n";
+        test_monolithic_abstraction();
+        test_monolithic_synthesis_and_simulation();
+        std::cout << "Thermostat tests passed (contract + monolithic).\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

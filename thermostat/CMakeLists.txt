@@ -4,7 +4,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(THERMOSTAT_BUILD_GUI "Build the GLFW and Dear ImGui desktop frontend" ON)
 
-add_library(thermostat_core STATIC src/abstraction.cpp src/controller.cpp src/building.cpp)
+add_library(thermostat_core STATIC src/abstraction.cpp src/controller.cpp src/building.cpp src/monolithic.cpp)
 target_include_directories(thermostat_core PUBLIC include)
 target_compile_features(thermostat_core PUBLIC cxx_std_20)
 

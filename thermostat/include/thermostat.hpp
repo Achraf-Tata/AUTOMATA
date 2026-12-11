@@ -1,10 +1,12 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace thermostat {
@@ -127,6 +129,127 @@ struct Controller {
 [[nodiscard]] double certified_percentage(const Policy& policy, std::size_t rooms);
 
 // ============================================================================
+// Approach Selection & Naive Monolithic Controller Declarations
+// ============================================================================
+
+enum class Approach {
+    contract,
+    monolithic,
+};
+
+constexpr std::string_view approach_name(Approach approach) {
+    return approach == Approach::contract ? "contract" : "monolithic";
+}
+
+// Default safety cap for explicit monolithic abstraction/synthesis.
+// Each global state-action entry occupies 4 bytes (packed uint32_t):
+//   N = 3 ->      27,000 pairs ->   108 KB
+//   N = 4 ->     810,000 pairs ->  3.24 MB
+//   N = 5 ->  24,300,000 pairs ->  97.2 MB
+//   N = 6 -> 729,000,000 pairs ->  2.92 GB
+inline constexpr std::size_t monolithic_max_rooms = 5;
+inline constexpr std::size_t monolithic_hard_max_rooms = 6; // 5 bits/room * 6 + 1 unsafe bit = 31 bits
+inline constexpr std::uint32_t monolithic_unsafe_bit = 1u << 31;
+inline constexpr std::uint16_t monolithic_invalid_action = 0xFFFFu;
+
+struct MonolithicComplexity {
+    std::size_t rooms{};
+    std::uint64_t states{};                  // 10^N (0 if overflowed uint64_t)
+    std::uint64_t actions{};                 // 3^N  (0 if overflowed uint64_t)
+    std::uint64_t state_action_pairs{};      // 30^N (0 if overflowed uint64_t)
+    std::uint64_t transition_table_bytes{};  // 4 * 30^N (0 if overflowed)
+    std::uint64_t policy_bytes{};            // 5 * 10^N (0 if overflowed)
+    bool overflow{};
+    bool feasible_default{};
+};
+
+[[nodiscard]] MonolithicComplexity estimate_monolithic_complexity(std::size_t rooms);
+
+// Explicit monolithic symbolic transition table over Q x U = {0..9}^N x {0,1,2}^N.
+// Each entry packs the N-dimensional successor hyper-box [l_0, r_0] x ... x [l_{N-1}, r_{N-1}]:
+//   - Bit 31: 1 if any room can exit [17, 22] C (unsafe transition)
+//   - Bits [5*i .. 5*i+3]: first successor bin l_i in [0, 9]
+//   - Bit  [5*i+4]:        span flag (r_i - l_i in {0, 1})
+struct MonolithicTransitions {
+    std::size_t rooms{};
+    std::size_t state_count{};
+    std::size_t action_count_global{};
+    std::vector<std::uint32_t> entries;
+
+    [[nodiscard]] std::size_t memory_bytes() const {
+        return entries.size() * sizeof(std::uint32_t);
+    }
+};
+
+// Synthesized centralized monolithic safety policy over all 10^N global states.
+struct MonolithicPolicy {
+    std::size_t rooms{};
+    std::size_t state_count{};
+    std::size_t action_count_global{};
+    std::size_t winning_count{};
+    std::size_t fixed_point_iterations{};
+    std::uint64_t total_safe_state_action_pairs{};
+    std::vector<std::uint8_t> winning;              // 1 if state s is in R*, else 0
+    std::vector<std::uint16_t> best_action;         // minimum-energy safe global action index
+    std::vector<std::uint16_t> safe_action_counts;  // exact number of certified safe actions in state s
+
+    [[nodiscard]] std::size_t memory_bytes() const {
+        return winning.size() * sizeof(std::uint8_t)
+             + best_action.size() * sizeof(std::uint16_t)
+             + safe_action_counts.size() * sizeof(std::uint16_t);
+    }
+};
+
+// Bundle storing the monolithic abstraction, policy, and timing measurements.
+struct MonolithicController {
+    MonolithicTransitions transitions;
+    MonolithicPolicy policy;
+    double abstraction_us{};
+    double synthesis_us{};
+
+    [[nodiscard]] std::size_t total_memory_bytes() const {
+        return transitions.memory_bytes() + policy.memory_bytes();
+    }
+};
+
+// Encodes an N-room temperature vector into its global base-10 discrete state index in [0, 10^N - 1].
+[[nodiscard]] std::optional<std::size_t> encode_global_state(std::span<const double> temperatures);
+
+// Decodes a global action index in [0, 3^N - 1] into per-room action indices in {0, 1, 2}.
+[[nodiscard]] std::vector<int> decode_global_action(std::size_t action_index, std::size_t rooms);
+
+// Builds the explicit N-dimensional monolithic abstraction table (size 10^N x 3^N).
+// Optional cancel flag & progress pointer (0.0..1.0) support responsive background execution.
+[[nodiscard]] MonolithicTransitions build_monolithic_abstraction(
+    std::size_t rooms,
+    std::size_t max_rooms = monolithic_max_rooms,
+    const std::atomic<bool>* cancel = nullptr,
+    std::atomic<double>* progress = nullptr);
+
+// Synthesizes the maximal controlled invariant monolithic policy via global fixed-point iteration.
+[[nodiscard]] MonolithicPolicy synthesize_monolithic(
+    const MonolithicTransitions& transitions,
+    const std::atomic<bool>* cancel = nullptr,
+    std::atomic<double>* progress = nullptr);
+
+// Convenience function: builds monolithic abstraction, synthesizes policy, and records timings.
+[[nodiscard]] MonolithicController build_monolithic_controller(
+    std::size_t rooms,
+    std::size_t max_rooms = monolithic_max_rooms,
+    const std::atomic<bool>* cancel = nullptr,
+    std::atomic<double>* progress = nullptr);
+
+// Looks up the centralized minimum-energy safe action vector for the current global temperatures.
+[[nodiscard]] std::optional<std::vector<int>> choose_monolithic_actions(
+    const MonolithicPolicy& policy, std::span<const double> temperatures);
+
+// Percentage of global 10^N states certified safe by the monolithic policy.
+[[nodiscard]] double certified_percentage(const MonolithicPolicy& policy);
+
+// Average number of certified safe global action vectors per winning state.
+[[nodiscard]] double average_safe_actions_per_state(const MonolithicPolicy& policy);
+
+// ============================================================================
 // Building Simulation Class
 // ============================================================================
 
@@ -139,15 +262,26 @@ public:
     // Current temperatures of all rooms.
     [[nodiscard]] std::span<const double> temperatures() const { return current_; }
 
+    // Last heater action index applied to each room (empty before first step).
+    [[nodiscard]] std::span<const int> last_actions() const { return last_actions_; }
+
     // Number of simulation steps completed.
     [[nodiscard]] std::size_t tick() const { return tick_; }
 
-    // Advances the building by one simulation step using the policy.
+    // Mean heater setting u_i in [0.0, 0.6] averaged over all rooms and all completed ticks.
+    [[nodiscard]] double mean_heater_effort() const;
+
+    // Advances the building by one simulation step using the contract-based decentralized policy.
     void step(const Policy& policy);
+
+    // Advances the building by one simulation step using the centralized monolithic policy.
+    void step(const MonolithicPolicy& policy);
 
 private:
     std::vector<double> current_; // Temperatures at time k
     std::vector<double> next_;    // Temperatures at time k + 1
+    std::vector<int> last_actions_;
+    double cumulative_heater_effort_{};
     std::size_t tick_{};
 };
 
