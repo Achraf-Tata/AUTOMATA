@@ -1,81 +1,72 @@
-# Building thermostat
+# Project 2 — Circular Building Thermostat
 
-The CPU controller uses the course's discrete-time model for a ring of rooms. Each
-room observes its own temperature and chooses from the same local policy.
-The contract bounds both neighbors to [17, 22] °C.
+C++20 contract-based symbolic safety control for a ring of $N \ge 3$ thermally coupled rooms that must remain inside $[17, 22]\,^\circ\text{C}$ at every discrete tick using heater inputs $U_d = \{0,\, 0.3,\, 0.6\}$.
 
-## Build and run
+Three controllers are implemented on the same exact-integer ($\times 2000$) enclosure engine and benchmarked side by side:
+- **Contract TD (primary focus)** — Totally decentralized (0-hop): each room measures only its own bin and treats neighbors as an unknown disturbance in $[17, 22]\,^\circ\text{C}$ (`30` pairs, $\mathcal{O}(1)$ in $N$, zero communication).
+- **Contract PD (most refined &amp; optimized)** — Partially decentralized (1-hop): each room reads $(q_{i-1}, q_i, q_{i+1})$ (`3,000` pairs, $\mathcal{O}(1)$ in $N$), recovering the exact maximal safe action set of the centralized optimum.
+- **Monolithic (baseline)** — Centralized joint abstraction ($30^N$ pairs, compact 32-bit packing), live up to $N = 6$.
 
-From this directory on Ubuntu or WSL, build the GUI with CMake, a C++20 compiler
-and the development packages for OpenGL and X11. The GUI needs a graphical
-session, such as WSLg on Windows.
+## Build, Test & Run
 
-```sh
-sudo apt install build-essential cmake git libgl1-mesa-dev xorg-dev
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-./build/thermostat_gui
+Requires a **C++20** compiler and **CMake 3.20+** (pass `-DTHERMOSTAT_BUILD_GUI=OFF` for headless builds):
+
+```bash
+# From the repository root
+cmake -S 2_thermostat -B 2_thermostat/build -DCMAKE_BUILD_TYPE=Release
+cmake --build 2_thermostat/build --config Release --parallel
+ctest --test-dir 2_thermostat/build -C Release --output-on-failure
 ```
 
-The desktop GUI lets you select the approach (**Contract TD**, **Contract PD**, or **Monolithic**), set the room count and initial temperature profile, inspect the synthesized controller, and run live simulations or comparisons.
+To reuse GLFW 3.4 and Dear ImGui 1.91.5 already fetched by Project 1, pass:
+`-DFETCHCONTENT_SOURCE_DIR_GLFW="$PWD/1_robot_navigation/build/_deps/glfw-src" -DFETCHCONTENT_SOURCE_DIR_IMGUI="$PWD/1_robot_navigation/build/_deps/imgui-src"`.
 
-CMake fetches GLFW and Dear ImGui on the first GUI build. If the robot build
-already downloaded both, reuse their source directories.
+### Run Executables
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DFETCHCONTENT_SOURCE_DIR_GLFW="$PWD/../1_robot_navigation/build/_deps/glfw-src" \
-  -DFETCHCONTENT_SOURCE_DIR_IMGUI="$PWD/../1_robot_navigation/build/_deps/imgui-src"
-cmake --build build --config Release --parallel
+On Linux/macOS, binaries are under `2_thermostat/build/`; on Windows (Visual Studio), add `Release/` and `.exe`:
+
+```bash
+# Interactive desktop GUI (select TD, PD, or Monolithic; inspect policy & compare)
+./2_thermostat/build/thermostat_gui
+
+# Headless CLI certification, simulation, and 3-way comparison
+./2_thermostat/build/thermostat_cli 1000000
+./2_thermostat/build/thermostat_cli 5 100 --approach all --profile warm
+./2_thermostat/build/thermostat_cli 1000000 50 --approach neighbor
 ```
 
-For a headless build, use a separate build directory.
+CLI options: `--approach contract|neighbor|monolithic|both|all`, `--profile alternating|ramp|cold|warm`, `--repeats <K>`, `--benchmark`, `--allow-large-monolithic`.
 
-```sh
-cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Release -DTHERMOSTAT_BUILD_GUI=OFF
-cmake --build build/headless --config Release --parallel
-ctest --test-dir build/headless -C Release --output-on-failure
-./build/headless/thermostat_cli 1000000
-./build/headless/thermostat_cli 5 100 --approach all --profile warm
-```
+## Benchmark Summary
 
-On Windows (Visual Studio multi-config generators), executables live under `build/Release/` (e.g., `.\build\Release\thermostat_cli.exe`). Use `--approach contract|neighbor|monolithic|all` to compare TD, PD, and the monolithic baseline.
+Measured in Release mode (MSVC 17.14 `/O2`, [`benchmark_comparison.csv`](benchmark_comparison.csv)). All three approaches certify **100%** of initial comfort cells.
 
-## Code structure
+| Rooms $N$ | Monolithic Pairs ($30^N$) | Monolithic Time | Monolithic Size | TD Speed-up (`0.139 µs` / `72 B`) | PD Speed-up (`13.74 µs` / `6.84 KiB`) |
+| :---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 27,000 | 1.02 ms | 110.4 KiB | 7,362&times; | 74.4&times; |
+| 4 | 810,000 | 51.00 ms | 3.14 MiB | 367,162&times; | 3,711&times; |
+| 5 | 24,300,000 | 2.80 s | 93.17 MiB | $2.0 \times 10^7\times$ | 203,736&times; |
+| **6** | **729,000,000** | **164.09 s** | **2.72 GiB** | **$1.2 \times 10^9\times$** | **$1.2 \times 10^7\times$** |
+| **7** | **$2.19 \times 10^{10}$** | **Intractable** | **81.52 GiB (OOM)** | **$\infty$ (`0.139 µs`)** | **$\infty$ (`13.74 µs`)** |
+
+## Code Structure
 
 | File | Responsibility |
-|---|---|
-| `src/abstraction.cpp` | Quantize one temperature and build the 10 × 3 TD transition table. |
-| `src/controller.cpp` | Compute the TD safety fixed point, choose an allowed action, and report the certified fraction. |
-| `src/neighbor_contract.cpp` | Build and synthesize the 1-hop partially decentralized (PD) contract controller (1,000 triples). |
-| `src/monolithic.cpp` | Build and synthesize the centralized monolithic baseline (up to N = 6). |
-| `src/building.cpp` | Run the actual coupled model, with all room updates reading the same snapshot. |
-| `src/main.cpp` | Run headless certification, simulation, and 3-way benchmarks (`thermostat_cli`). |
-| `src/gui.cpp` | Interactive Dear ImGui + OpenGL desktop frontend (`thermostat_gui`). |
+| :--- | :--- |
+| `include/thermostat.hpp` | Shared parameters, bitmask types, and TD / PD / Monolithic interfaces. |
+| `src/abstraction.cpp` | Exact integer quantization and 10 &times; 3 TD transition table. |
+| `src/controller.cpp` | TD safety fixed point, policy selection, and certification metrics. |
+| `src/neighbor_contract.cpp` | 1-hop partially decentralized (PD) contract abstraction and synthesis (`1,000` triples). |
+| `src/monolithic.cpp` | Compact 32-bit packed centralized monolithic solver (up to $N = 6$). |
+| `src/building.cpp` | Synchronous coupled thermal ring simulator ($\mathcal{O}(N)$ per tick). |
+| `src/main.cpp` | Headless CLI and 3-way benchmark harness (`thermostat_cli`). |
+| `src/gui.cpp` | Dear ImGui + OpenGL desktop simulator and comparator (`thermostat_gui`). |
+| `tests/thermostat_tests.cpp` | Automated CTest safety and PD/Monolithic equivalence suite (`thermostat_core`). |
 
-## Why the controller works
+## Validation
 
-The local grid has ten half-degree bins per room. The three actions are
-0, 0.3 and 0.6. Under the contract, the contribution of the neighbors,
-0.45 times the sum of their temperatures, lies in [15.3, 19.8].
-For fixed heater power, the next room temperature increases with the current
-temperature and the disturbance. Evaluating the two extreme corners bounds
-all successors. The transition table represents each in-range successor in a
-bitmask and sets an extra bit whenever the interval reaches outside the zone.
+CTest (`thermostat_core`) verifies exact integer enclosures, 100% safety invariance across all comfort bins, continuous-time contract bounds, and exact policy agreement between Contract PD and the Monolithic controller.
 
-The fixed point keeps a bin if some action has a nonempty set of successors
-and every successor remains in the candidate set. All ten bins survive for
-this model. The computed action is 0.3 in each bin, which puts the next
-temperature in [17.081, 21.721] °C over the entire contract.
+---
 
-When all rooms start in range, the guarantees of the neighboring rooms make
-each contract assumption true. Each local action keeps its room in range
-through the next tick, so the assumptions hold again. Induction certifies
-all 10^N safe initial cells for every N ≥ 3. The transition table and policy
-are shared across all rooms. Building them costs O(1) in N. The simulator
-uses two temperature vectors and takes O(N) time per tick.
-
-The contract decomposition follows the totally decentralized case in §V-A of
-[Saoud, Girard and Fribourg, IEEE TAC](https://doi.org/10.1109/TAC.2020.2992446).
-The safety proof above applies to the course's synchronous discrete update.
+&larr; [Back to repository overview](../README.md) &middot; [Final Report PDF](../report/Thermostat_Project_Report.pdf) &middot; [Presentation PDF](../report/Automata_Presentation.pdf)
