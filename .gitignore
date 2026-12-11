@@ -16,6 +16,7 @@ docs/
 matlab_reference/
 *.pdf
 !report/Thermostat_Project_Report.pdf
+!report/Automata_Presentation.pdf
 
 # Python bytecode and temporary files
 __pycache__/
