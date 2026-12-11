@@ -1,0 +1,823 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=22mm, top=27mm, bottom=22mm, headheight=28pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tabularx,array,multirow}
+\usepackage[table]{xcolor}
+\usepackage{colortbl}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+% ==============================================================================
+% UM6P & College of Computing Brand Palette
+% ==============================================================================
+\definecolor{um6pOrange}{HTML}{D7492A}    % Exact UM6P logo terracotta
+\definecolor{um6pOrangeDark}{HTML}{A9351C}
+\definecolor{um6pOrangeBg}{HTML}{FDF4F1}
+\definecolor{um6pNavy}{HTML}{1B365D}      % Primary academic navy
+\definecolor{um6pNavyBg}{HTML}{F0F4F9}
+\definecolor{um6pTeal}{HTML}{136F63}      % Optimization / PD highlight
+\definecolor{um6pTealBg}{HTML}{EFFAF7}
+\definecolor{um6pSlate}{HTML}{334155}
+\definecolor{um6pMuted}{HTML}{64748B}
+\definecolor{gridBorder}{HTML}{64748B}
+\definecolor{rowStripe}{HTML}{F8FAFC}
+\definecolor{warnBg}{HTML}{FEF2F2}
+\definecolor{warnText}{HTML}{991B1B}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=um6pNavy,
+  citecolor=um6pOrangeDark,
+  urlcolor=um6pTeal,
+  pdftitle={Temperature Regulation in a Circular Building — Contract-Based Symbolic Safety Control},
+  pdfauthor={Achraf Tata, Regagui El Mehdi, Zakarya Aze-Dine, Adam Yassine, Mohammed Boukham}
+}
+
+% ==============================================================================
+% Typography, Spacing & Colored Section Headings (no external titlesec needed)
+% ==============================================================================
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2.5em}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{6pt}
+\raggedbottom
+\setcounter{tocdepth}{2}
+
+\makeatletter
+\renewcommand{\section}{%
+  \@startsection{section}{1}{\z@}%
+    {-16pt plus -4pt minus -2pt}%
+    {7pt plus 2pt}%
+    {\normalfont\Large\bfseries\color{um6pNavy}}%
+}
+\renewcommand{\subsection}{%
+  \@startsection{subsection}{2}{\z@}%
+    {-12pt plus -3pt minus -2pt}%
+    {4pt plus 1.5pt}%
+    {\normalfont\large\bfseries\color{um6pOrangeDark}}%
+}
+\renewcommand{\@seccntformat}[1]{%
+  \textcolor{um6pOrange}{\csname the#1\endcsname}\quad
+}
+\makeatother
+
+% ==============================================================================
+% Table Styling: Full Horizontal + Vertical Grid Lines on EVERY Table
+% ==============================================================================
+\arrayrulecolor{gridBorder}
+\setlength{\arrayrulewidth}{0.55pt}
+\renewcommand{\arraystretch}{1.28}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% ==============================================================================
+% Styled Callout Boxes
+% ==============================================================================
+\newtcolorbox{um6pbox}[2][um6pOrange]{
+  colback=#1!5!white,
+  colframe=#1,
+  coltitle=white,
+  fonttitle=\bfseries\small,
+  title=#2,
+  boxrule=0.8pt,
+  arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=8pt, after skip=8pt
+}
+
+\newtcolorbox{keyresult}[1]{
+  colback=um6pNavyBg,
+  colframe=um6pNavy,
+  leftrule=3.5pt,
+  rightrule=0.6pt,
+  toprule=0.6pt,
+  bottomrule=0.6pt,
+  coltitle=um6pNavy,
+  fonttitle=\bfseries\small,
+  title=#1,
+  arc=2pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=8pt, after skip=8pt,
+  attach title to upper={\par\vspace{2pt}}
+}
+
+% ==============================================================================
+% Running Header & Footer
+% ==============================================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[height=14pt]{logos/um6p_cc_logo.png}}
+\fancyhead[R]{\small\textcolor{um6pMuted}{Computation Theory \enspace|\enspace Contract-Based Symbolic Control}}
+\fancyfoot[L]{\small\textcolor{um6pMuted}{UM6P --- College of Computing}}
+\fancyfoot[R]{\small\textcolor{um6pNavy}{\textbf{Page \thepage}}}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{um6pOrange}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{gridBorder}\leaders\hrule height \footrulewidth\hfill}}
+
+% ==============================================================================
+% Math Macros
+% ==============================================================================
+\newcommand{\degc}{\,^{\circ}\mathrm{C}}
+\newcommand{\band}{[17,22]}
+\newcommand{\Tabs}{T_{\mathrm{abs}}}
+\newcommand{\Tctrl}{T_{\mathrm{ctrl}}}
+\newcommand{\Post}{\operatorname{Post}}
+\newcommand{\Pre}{\operatorname{Pre}}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE PAGE
+% ==============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{1mm}
+  \includegraphics[width=10.2cm]{logos/um6p_cc_logo.png}\par
+  \vspace{4mm}
+  {\color{um6pOrange}\rule{\textwidth}{2.2pt}}\par
+  \vspace{3.5mm}
+  {\large\bfseries\color{um6pNavy} Mohammed VI Polytechnic University \enspace|\enspace College of Computing\par}
+  \vspace{1.5mm}
+  {\normalsize\color{um6pMuted} Computation Theory \enspace$\bullet$\enspace Symbolic Control Project \enspace$\bullet$\enspace Fall 2026\par}
+
+  \vspace{8mm}
+
+  \begin{tcolorbox}[
+    colback=um6pNavyBg,
+    colframe=um6pNavy,
+    leftrule=5pt,
+    rightrule=0.8pt,
+    toprule=0.8pt,
+    bottomrule=0.8pt,
+    arc=4pt,
+    width=0.96\textwidth,
+    left=14pt, right=14pt, top=12pt, bottom=12pt
+  ]
+  \centering
+  {\Huge\bfseries\color{um6pNavy} Temperature Regulation\\[5pt] in a Circular Building\par}
+  \vspace{4.5mm}
+  {\Large\bfseries\color{um6pOrange} Contract-Based Symbolic Safety Control\par}
+  \vspace{3.5mm}
+  {\normalsize\color{um6pSlate}
+    Formal Verification of Totally Decentralized Contracts (Primary Focus)\\[2pt]
+    and 3-Way Comparative Benchmarking with Neighbor-Aware (PD) and Monolithic Synthesis
+  \par}
+  \end{tcolorbox}
+
+  \vspace{8mm}
+
+  \begin{tcolorbox}[
+    colback=white,
+    colframe=um6pOrange,
+    coltitle=white,
+    fonttitle=\bfseries\normalsize,
+    title={Project Team Members},
+    arc=3pt,
+    width=0.66\textwidth,
+    boxrule=0.9pt,
+    top=5pt, bottom=5pt
+  ]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{|C{5.6cm}|}
+    \hline
+    \rowcolor{um6pOrangeBg} \textbf{\color{um6pNavy}Achraf Tata} \\ \hline
+    \textbf{\color{um6pNavy}Regagui El Mehdi} \\ \hline
+    \rowcolor{um6pOrangeBg} \textbf{\color{um6pNavy}Zakarya Aze-Dine} \\ \hline
+    \textbf{\color{um6pNavy}Adam Yassine} \\ \hline
+    \rowcolor{um6pOrangeBg} \textbf{\color{um6pNavy}Mohammed Boukham} \\ \hline
+  \end{tabular}
+  \end{tcolorbox}
+
+  \vspace{7mm}
+
+  \begin{tcolorbox}[
+    colback=um6pTealBg,
+    colframe=um6pTeal,
+    boxrule=0.7pt,
+    arc=3pt,
+    width=0.96\textwidth,
+    left=10pt, right=10pt, top=5pt, bottom=5pt
+  ]
+  \centering
+  \small\color{um6pSlate}
+  \textbf{\color{um6pTeal}Executive Scope:} We implement and benchmark \textbf{three symbolic safety synthesis architectures}---%
+  \textbf{\color{um6pOrangeDark}Contract TD} (main focus, zero communication, \(0.139\,\mu\mathrm{s}\), \(72\text{ B}\)),
+  \textbf{\color{um6pTeal}Contract PD} (most affine and most optimized, 1-hop neighbor-aware, exact maximal safety set in \(13.74\,\mu\mathrm{s}\)),
+  and \textbf{\color{um6pNavy}Naive Monolithic} (centralized baseline measured live up to \(N=6\) at \(164.09\text{ s}\) and \(2.72\text{ GiB}\)).
+  \end{tcolorbox}
+
+  \vfill
+  {\color{um6pNavy}\rule{\textwidth}{1.0pt}}\par
+  \vspace{1.5mm}
+  {\small\color{um6pMuted} Final Project Report \enspace|\enspace C++20 Symbolic Engine, Interactive GUI \& Live Hardware Benchmarks\par}
+\end{center}
+\end{titlepage}
+
+% ==============================================================================
+% TABLE OF CONTENTS
+% ==============================================================================
+\setcounter{page}{2}
+{\setlength{\parskip}{0pt}\tableofcontents}
+\vspace{6mm}
+\begin{um6pbox}[um6pNavy]{Summary of Three Benchmarked Architectures}
+\small
+For rigorous benchmarking, all three symbolic synthesis methods were implemented in C++20 on the exact circular-building specification:
+\textbf{\color{um6pOrangeDark}(1)~Contract TD (Primary Focus)}---our main zero-communication approach (\(0.139\,\mu\mathrm{s}\), \(72\text{ B}\)), verified formally across Sections~2--5;
+\textbf{\color{um6pTeal}(2)~Contract PD (Most Affine \& Optimized)}---1-hop neighbor-aware refinement (\(13.74\,\mu\mathrm{s}\), \(6.84\text{ KiB}\), \(\mathcal{O}(1)\) in \(N\)) that recovers the exact maximal safe action set and monolithic energy savings;
+and \textbf{\color{um6pNavy}(3)~Naive Monolithic (Baseline)}---centralized \(\mathcal{O}(30^N)\) reference live-benchmarked up to \(N=6\) (\(164.09\text{ s}\), \(2.72\text{ GiB}\)).
+\end{um6pbox}
+\clearpage
+
+% ==============================================================================
+% SECTION 1: PROJECT MODEL AND THREE-APPROACH OVERVIEW
+% ==============================================================================
+\section{Project model and design choice}
+
+The objective is to maintain every room of an \(N\)-room circular building inside the comfort interval \(\band\degc\) at every discrete tick. Because all rooms share identical thermal parameters, actuation bounds, and safety requirements, a single local policy synthesized for one room can be instantiated across all \(N\) rooms. Following the project specification~\cite{course}, the building consists of \(N\geq 3\) rooms arranged in a ring where room \(i\) exchanges heat with its two neighbors \(i-1\) and \(i+1\) (indices modulo \(N\)):
+\begin{equation}
+\begin{aligned}
+T_i(k+1)={}&T_i(k)+\alpha\bigl(T_{i-1}(k)+T_{i+1}(k)-2T_i(k)\bigr)\\
+&+\beta\bigl(T_e-T_i(k)\bigr)+\gamma u_i(k)\bigl(T_h-T_i(k)\bigr),
+\end{aligned}
+\label{eq:model}
+\end{equation}
+where \(\alpha=0.450\), \(\beta=0.045\), \(\gamma=0.090\), \(T_e=-1\degc\), and \(T_h=50\degc\). The global safety specification is \(S=\band^N\). Each room temperature interval \(\band\degc\) is partitioned into \(10\) uniform cells of width \(\eta = 0.5\degc\), and each heater accepts three discrete control settings \(U_d=\{0,\,0.3,\,0.6\}\).
+
+\subsection{Three implemented architectures for benchmarking}
+
+To evaluate both theoretical scalability and closed-loop control quality, we implemented three symbolic synthesis approaches sharing the same C++20 kernel and exact fixed-point safety verification:
+\begin{itemize}
+  \item \textbf{\color{um6pOrangeDark}Contract TD (Main Focus):} Totally decentralized contract synthesis where room \(i\) uses only its own temperature \(T_i(k)\). All theoretical proofs in Sections~\ref{sec:approach}--\ref{sec:synthesis} focalize on this architecture.
+  \item \textbf{\color{um6pTeal}Contract PD (Most Affine and Most Optimized):} Partially decentralized contract synthesis where room \(i\) observes the cell triple \((q_{i-1}, q_i, q_{i+1})\) of itself and its two direct neighbors. Because the discrete thermal coupling in Equation~\eqref{eq:model} is strictly 1-hop, PD is the most fine-grained (affine) decentralized abstraction possible without global centralization: it achieves \(\mathcal{O}(1)\) synthesis complexity in \(N\) while matching the exact maximal safe action set and minimal energy consumption of the centralized optimum.
+  \item \textbf{\color{um6pNavy}Naive Monolithic (Centralized Baseline):} Direct explicit enumeration of the joint \(N\)-dimensional product space \(Q_0^N \times U_d^N\), used as the ground-truth baseline for permissiveness, energy, and exponential resource blow-up.
+\end{itemize}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_architecture_3way.png}
+\caption{\textbf{Comparison of the three implemented information structures on a 5-room circular ring.} \textcolor{um6pOrangeDark}{\textbf{TD}} (main focus) requires zero communication; \textcolor{um6pTeal}{\textbf{PD}} (most affine and optimized) uses 1-hop neighbor cells to recover exact maximal permissiveness in \(\mathcal{O}(1)\); \textcolor{um6pNavy}{\textbf{Monolithic}} centralizes all \(N\) rooms at \(\mathcal{O}(30^N)\) cost.}
+\label{fig:arch3way}
+\end{figure}
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{\textbf{Architectural comparison of the three implemented symbolic synthesis approaches.}}
+\label{tab:arch-summary}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|L{2.8cm}|L{2.9cm}|C{2.5cm}|C{2.0cm}|L{4.8cm}|}
+\hline
+\rowcolor{um6pNavy}
+\textcolor{white}{\textbf{Approach}} &
+\textcolor{white}{\textbf{Observed State}} &
+\textcolor{white}{\textbf{Symbolic Pairs}} &
+\textcolor{white}{\textbf{Complexity}} &
+\textcolor{white}{\textbf{Role in Project}} \\
+\hline
+\rowcolor{um6pOrangeBg}
+\textbf{\color{um6pOrangeDark}Contract TD} &
+Own cell \(q_i\) (0-hop, no comm.) &
+\(10 \times 3 = 30\) &
+\(\mathcal{O}(1)\) in \(N\) &
+\textbf{Main focus:} formal proofs, minimal hardware footprint (\(72\text{ B}\)), \(0.139\,\mu\mathrm{s}\). \\
+\hline
+\rowcolor{um6pTealBg}
+\textbf{\color{um6pTeal}Contract PD} &
+1-hop triple \((q_{i-1}, q_i, q_{i+1})\) &
+\(10^3 \times 3 = 3{,}000\) &
+\(\mathcal{O}(1)\) in \(N\) &
+\textbf{Most affine \& optimized:} exact maximal safe set (\(95.33\%\)/room) \& energy savings. \\
+\hline
+\rowcolor{rowStripe}
+\textbf{\color{um6pNavy}Naive Monolithic} &
+Full vector \((q_1, \dots, q_N)\) &
+\(10^N \times 3^N = 30^N\) &
+\(\mathcal{O}(30^N)\) &
+\textbf{Centralized baseline:} live reference up to \(N=6\); intractable for \(N\geq 7\). \\
+\hline
+\end{tabular}}
+\end{table}
+
+\subsection{Centralized baseline and the curse of dimensionality}
+
+A direct centralized implementation represents a building state as a tuple of \(N\) temperature cells and a joint command as a tuple of \(N\) heater settings. For every state--action pair, it computes a bounding box over the next temperature vector, records all reachable successor cells, and executes the safety fixed point on the resulting joint transition system. Because the centralized controller observes every room simultaneously, it attains the mathematically maximal safe action set on the discretized grid.
+
+However, this joint enumeration suffers from severe combinatorial explosion: \(10^N\) safe states, \(3^N\) joint actions, and \(30^N\) state--action pairs. Even with our highly compact 32-bit packed representation (storing each transition's exact \(N\)-dimensional successor box in \(4\text{ bytes}\) and each state's safety mask in \(5\text{ bytes}\)), adding a single room multiplies the table footprint by \(30\times\), rapidly exhausting workstation memory at \(N\geq 7\).
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{\textbf{Combinatorial growth of the explicit centralized (Naive Monolithic) baseline vs.\ room count \(N\).}}
+\label{tab:mono-growth}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|C{1.8cm}|R{2.8cm}|R{2.5cm}|R{3.4cm}|R{3.6cm}|}
+\hline
+\rowcolor{um6pNavy}
+\textcolor{white}{\textbf{Rooms \(N\)}} &
+\textcolor{white}{\textbf{Safe Cells (\(10^N\))}} &
+\textcolor{white}{\textbf{Joint Actions (\(3^N\))}} &
+\textcolor{white}{\textbf{State--Action Pairs (\(30^N\))}} &
+\textcolor{white}{\textbf{32-bit Packed Footprint}} \\
+\hline
+\(3\) & \(1{,}000\) & \(27\) & \(27{,}000\) & \(110.4\text{ KiB}\) \\
+\hline
+\rowcolor{rowStripe}
+\(4\) & \(10{,}000\) & \(81\) & \(810{,}000\) & \(3.14\text{ MiB}\) \\
+\hline
+\(5\) & \(100{,}000\) & \(243\) & \(24{,}300{,}000\) & \(93.17\text{ MiB}\) \\
+\hline
+\rowcolor{rowStripe}
+\(6\) & \(1{,}000{,}000\) & \(729\) & \(729{,}000{,}000\) & \(2.72\text{ GiB}\) \\
+\hline
+\rowcolor{warnBg}
+\textcolor{warnText}{\textbf{7}} & \textcolor{warnText}{\(10{,}000{,}000\)} & \textcolor{warnText}{\(2{,}187\)} & \textcolor{warnText}{\(21{,}870{,}000{,}000\)} & \textcolor{warnText}{\textbf{81.52 GiB (OOM)}} \\
+\hline
+\rowcolor{warnBg}
+\textcolor{warnText}{\textbf{10}} & \textcolor{warnText}{\(10^{10}\)} & \textcolor{warnText}{\(59{,}049\)} & \textcolor{warnText}{\(5.90\times 10^{14}\)} & \textcolor{warnText}{\textbf{2.10 PiB (OOM)}} \\
+\hline
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+% SECTION 2: CONTRACT-BASED APPROACH (MAIN FOCUS: TD, PLUS PD REFINEMENT)
+% ==============================================================================
+\section{Contract-based approach}
+\label{sec:approach}
+
+\subsection{Local reformulation and treating neighbors as a disturbance (TD --- Main Focus)}
+
+A room's next temperature depends on its two neighbors even though a totally decentralized controller measures only the room's own temperature. Assume--guarantee contracts~\cite{contracts} break this circular coupling by replacing unknown neighbor measurements with a formal set-valued bound: each room \emph{assumes} its neighbors remain inside the comfort band and \emph{guarantees} that its own next temperature remains inside the same band. Grouping Equation~\eqref{eq:model} into local state, neighbor heat inflow, and constant offset yields:
+\begin{equation}
+\begin{aligned}
+T_i(k+1) &= a(u_i(k))T_i(k)+r_i(k)+d(u_i(k)),\\
+a(u)&=1-2\alpha-\beta-\gamma u,\qquad
+d(u)=\beta T_e+\gamma uT_h,\\
+r_i(k)&=\alpha\bigl(T_{i-1}(k)+T_{i+1}(k)\bigr).
+\end{aligned}
+\label{eq:local}
+\end{equation}
+
+Our primary architecture adopts the \textbf{totally decentralized (TD)} information structure~\cite[Sec.~V-A]{contracts}. The observed external coordinate is trivial, \(z_i=\pi_{i,1}(T)=0\), because room \(i\) communicates with no other room, while the unobserved vector is \(w_i=\pi_{i,2}(T)=(T_j)_{j\ne i}\). The scalar \(r_i(k)\) in Equation~\eqref{eq:local} aggregates the heat contribution from the two neighboring entries of \(w_i\).
+
+We instantiate the local contract \(\mathcal{C}_i = (A_{i,1}, A_{i,2}, G_i)\) with
+\[
+A_{i,1}=\{0\},\qquad A_{i,2}=\band^{N-1},\qquad G_i=\band.
+\]
+For the global guarantee \(G=\prod_{i=1}^N G_i = S\), the contract compatibility inclusions hold with equality: \(\pi_{i,1}(G)=A_{i,1}\) and \(\pi_{i,2}(G)=A_{i,2}\). Consequently, whenever every room satisfies its own guarantee, every room's assumptions are automatically satisfied. Under \(w_i\in A_{i,2}\), the worst-case neighbor heat inflow lies in the interval
+\[
+r_i(k)\in\bigl[2\alpha\cdot 17,\;2\alpha\cdot 22\bigr]=[15.30,\;19.80].
+\]
+Any certified TD action must keep a room starting in a winning cell inside the winning set at the next tick for \emph{every} \(r_i\in[15.30, 19.80]\). Because all rooms share identical dynamics and contracts, a single 1D synthesis problem with \(10\) cells certifies any ring size \(N\geq 3\).
+
+\subsection{Partially decentralized neighbor-aware refinement (PD --- Most Affine \& Optimized)}
+\label{sec:pd}
+
+While TD is our primary focus because it achieves zero communication and minimal complexity, its worst-case neighbor disturbance span has width \(19.80 - 15.30 = 4.50\degc\), which conservatively eliminates \(u=0\) and \(u=0.6\) in every cell. To benchmark the tightest possible decentralized contract, we also implemented the \textbf{partially decentralized (PD)} information structure~\cite[Sec.~V-A]{contracts}, where room \(i\) observes the quantized cells of its two physical neighbors:
+\[
+z_i = \bigl(q_{i-1},\,q_{i+1}\bigr) \in Q_0 \times Q_0,\qquad A_{i,1} = \band^2,\qquad A_{i,2} = \band^{N-3}.
+\]
+Because non-adjacent rooms have zero direct thermal coupling in Equation~\eqref{eq:model}, conditioning on the 1-hop neighbor cells \((q_{i-1}, q_{i+1}) = ([b_L, c_L), [b_R, c_R))\) shrinks the neighbor heat enclosure by a factor of \(10\times\), from width \(4.50\degc\) down to
+\[
+r_i(k) \in \bigl[\alpha(b_L + b_R),\;\alpha(c_L + c_R)\bigr], \qquad \text{width } 2\alpha\eta = 0.45\degc.
+\]
+The local PD abstraction operates over \(10\times 10\times 10 = 1{,}000\) triples \((q_{i-1}, q_i, q_{i+1})\) and \(3\) local actions (\(3{,}000\) transitions total), which remains strictly \(\mathcal{O}(1)\) in \(N\). Crucially, because the one-step discrete dynamics of room \(i\) depend \emph{only} on \((T_{i-1}, T_i, T_{i+1}, u_i)\), the exact successor enclosure of room \(i\) in PD is \textbf{mathematically identical} to the \(i\)-th coordinate projection of the full \(N\)-dimensional monolithic enclosure. Since all \(10^N\) states survive the first fixed-point pass, PD is the \textbf{most affine and most optimized decentralized controller}: it recovers the exact maximal safe action set of the centralized monolithic controller in constant \(\mathcal{O}(1)\) time and memory.
+
+\subsection{From the contract to a certified controller}
+
+Our synthesis pipeline follows four stages: (1) verify Assumptions~1--3 of the contract framework on the continuous thermal model; (2) discretize the local state space and build exact monotone successor enclosures; (3) run the safety fixed point to extract the largest controlled invariant set and maximal safe action masks; and (4) compose local guarantees via contract compatibility to certify the global \(N\)-room building.
+
+% ==============================================================================
+% SECTION 3: VERIFYING THE CONTRACT ASSUMPTIONS
+% ==============================================================================
+\section{Verifying the contract assumptions}
+\label{sec:assumptions}
+
+\subsection{Sampling intervals in the contract framework}
+
+The multiperiodic sampled-data contract framework~\cite[Assumptions~1--3]{contracts} allows each room \(i\) to sample at multiples \(k\tau_i\) and hold its heater command constant until the next sample. Let \(t_0<t_1<\cdots\) be the ordered union of all room sampling instants and define \(\tau_{\min}=\min_i\tau_i\). Every inter-event gap satisfies \(t_{m+1}-t_m\le\tau_{\min}\), during which the joint heater vector is constant. Over an individual room's sampling period \(\tau_i\), however, its own command stays fixed while neighbors may update their heaters.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{\textbf{Well-posedness continuation requirements in the contract-based framework~\cite[Assumptions~1--3]{contracts}.}}
+\label{tab:assumptions-summary}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|L{2.6cm}|L{5.9cm}|L{6.2cm}|}
+\hline
+\rowcolor{um6pNavy}
+\textcolor{white}{\textbf{Condition}} &
+\textcolor{white}{\textbf{Model Whose Solution Must Continue}} &
+\textcolor{white}{\textbf{Required Time Interval}} \\
+\hline
+\rowcolor{um6pOrangeBg}
+\textbf{\color{um6pOrangeDark}Assumption 1} &
+Independent local input constraints across rooms &
+Admissible product input set \(\prod_{i=1}^N U_i\) at every sample \\
+\hline
+\textbf{\color{um6pNavy}Assumption 2} &
+All \(N\) rooms jointly under a fixed joint heater vector \(u\) &
+Through \(\tau_{\min}\) (reaching the next building-wide sampling event) \\
+\hline
+\rowcolor{rowStripe}
+\textbf{\color{um6pNavy}Assumption 3} &
+Single room \(i\) with fixed \(u_i\) and varying continuous neighbor trajectory \(w_i(s)\) &
+Through room \(i\)'s own full sampling period \(\tau_i\) \\
+\hline
+\end{tabular}}
+\end{table}
+
+Our C++ implementation is synchronous: every room updates once per tick, so \(\tau_i = \tau_{\min} = 1\) in normalized time. The underlying continuous-time ODE is \(\dot T=F(T,u)\) with \(F_i\) formed by the three heat-exchange terms in Equation~\eqref{eq:model}~\cite[Eq.~(18)]{contracts}. Taking \(X=\mathbb{R}^N\) as the ambient state space and \(S=\band^N\) as the safety set, the discrete update \(T(k+1)=T(k)+F(T(k),u(k))\) corresponds to forward Euler discretization with a unit normalized time step.
+
+\subsection{Assumption 1: Independent heater settings}
+
+Each room's heater command is constrained independently of all other rooms. The joint input sets are Cartesian products: \(\prod_{i=1}^{N}[0,0.6]\) for the continuous model and \(\prod_{i=1}^{N}U_d\) for the discrete implementation. Choosing any admissible local action \(u_i \in U_d\) in every room therefore always produces an admissible joint input vector \(u = (u_1,\dots,u_N)\).
+
+\subsection{Assumption 2: Continuing the whole building}
+
+Assumption~2 requires that every partial solution of the \(N\)-room ODE under a fixed joint command \(u\) extends over \([0, \tau_{\min}]\). Define \(\lambda_i = 1 - a(u_i) = 2\alpha + \beta + \gamma u_i > 0\). Then the \(i\)-th component of the vector field is
+\begin{equation}
+F_i(T,u) = -\lambda_i T_i + r_i + d(u_i).
+\label{eq:field}
+\end{equation}
+Comparing any two temperature vectors \(T, Y \in \mathbb{R}^N\) cancels the constant offset \(d(u_i)\), and the triangle inequality yields:
+\[
+|F_i(T,u)-F_i(Y,u)| \le \lambda_i |T_i-Y_i| + \alpha |T_{i-1}-Y_{i-1}| + \alpha |T_{i+1}-Y_{i+1}|.
+\]
+Bounding each coordinate difference by \(\|T-Y\|_\infty\) and taking the maximum over \(i \in \{1,\dots,N\}\) yields the global Lipschitz estimate:
+\[
+\|F(T,u)-F(Y,u)\|_\infty \le \bigl(4\alpha + \beta + \gamma\max_i u_i\bigr)\|T-Y\|_\infty.
+\]
+Since an autonomous globally Lipschitz ODE on \(\mathbb{R}^N\) admits a unique solution defined for all finite time \(t\ge 0\) from every initial condition, every partial trajectory extends cleanly through \(\tau_{\min}\). This verifies Assumption~2.
+
+\subsection{Assumption 3: Continuing each room over its own period}
+
+Room \(i\) must admit a well-defined solution up to its next sampling instant \(\tau_i\) for every continuous disturbance signal \(w_i:[0,\tau_i]\to \mathbb{R}^{N-1}\). Under TD, the local ambient state space is \(X_i\times Z_i = \mathbb{R}\times\{0\}\), and \(w_i(s)\) drives the continuous scalar inflow \(r_i(s) = \alpha(T_{i-1}(s) + T_{i+1}(s))\). Even if neighboring rooms sample faster and switch their heaters during \([0,\tau_i]\), their temperatures remain continuous functions of time, so \(r_i(s)\) is continuous on \([0,\tau_i]\).
+
+Let \(s\in[0,\tau_i]\) denote elapsed time since room \(i\)'s sample with fixed \(u_i\). Equation~\eqref{eq:field} becomes the linear first-order ODE
+\[
+\dot T_i(s) + \lambda_i T_i(s) = r_i(s) + d(u_i).
+\]
+Multiplying by the integrating factor \(e^{\lambda_i s}\) gives \(\frac{d}{ds}\bigl(e^{\lambda_i s} T_i(s)\bigr) = e^{\lambda_i s}\bigl(r_i(s)+d(u_i)\bigr)\). Integrating from \(0\) to \(s\) and dividing by \(e^{\lambda_i s}\) yields the closed-form variation-of-constants solution:
+\[
+T_i(s) = e^{-\lambda_i s} T_i(0) + \int_0^s e^{-\lambda_i(s-s')}\bigl(r_i(s')+d(u_i)\bigr)\,ds'.
+\]
+Because \(r_i\) is continuous on the compact interval \([0,\tau_i]\), the integral is finite and continuously differentiable for every \(s\in[0,\tau_i]\). Every partial solution agrees with this explicit formula and therefore extends uniquely to \(s=\tau_i\), establishing Assumption~3.
+
+\subsection{What these checks establish}
+
+Assumptions~2 and~3 guarantee well-posedness and continuation of the continuous trajectories in the ambient space \(X=\mathbb{R}^N\) up to every sampling instant. Continuation alone does not enforce invariance of \(S\): for instance, when all rooms start at \(17\degc\) with heaters off (\(u_i=0\)), Equation~\eqref{eq:field} gives \(\dot T_i = -0.81 < 0\), immediately leaving \(\band\). Safety invariance is enforced next via finite symbolic abstraction and fixed-point synthesis.
+
+% ==============================================================================
+% SECTION 4: DISCRETIZATION AND SUCCESSOR INCLUSION
+% ==============================================================================
+\section{Discretization and successor inclusion}
+
+\subsection{Temperature cells and monotone reachable intervals}
+
+We partition \(\band\degc\) into \(10\) uniform cells of width \(\eta=0.5\degc\), closed on the left and open on the right, with \(22\degc\) included in the final cell \(q_9=[21.5,22]\). For any cell \(q=[b,c]\) and heater command \(u\in U_d=\{0,\,0.3,\,0.6\}\), the local state coefficient takes strictly positive values:
+\[
+a(0) = 0.055 > 0,\qquad a(0.3) = 0.028 > 0,\qquad a(0.6) = 0.001 > 0.
+\]
+Because both \(a(u)>0\) and the neighbor weight \(\alpha=0.450>0\) are strictly positive, the update \(y = a(u)x + r + d(u)\) is \textbf{monotonically increasing} in both \(x\) and \(r\). Consequently, exact over-approximations require only two corner evaluations:
+\begin{align*}
+J_{\mathrm{TD}}(q, u) &= \bigl[a(u)b + 15.30 + d(u),\; a(u)c + 19.80 + d(u)\bigr], \\
+J_{\mathrm{PD}}(q_L, q, q_R, u) &= \bigl[a(u)b + \alpha(b_L+b_R) + d(u),\; a(u)c + \alpha(c_L+c_R) + d(u)\bigr].
+\end{align*}
+Including the right endpoint \(c\) of a half-open cell preserves soundness by never dropping any concrete successor.
+
+\subsection{Soundness of the symbolic successor relation}
+
+Let \(\mathcal{Q}(y)\) map \(y\in\band\) to its unique containing cell in \(Q_0=\{q_0,\dots,q_9\}\), and map \(y\notin\band\) to the unsafe sink symbol \(\bot\). For each pair \((q,u)\), we define \(\Post(q,u)\) as the set of all cells in \(Q_0\) intersecting \(J(q,u)\), together with \(\bot\) whenever \(J(q,u)\not\subseteq\band\).
+
+For every concrete state \(x\in q\) and admissible disturbance \(r\in[r_{\min}, r_{\max}]\), monotonicity guarantees \(y = a(u)x+r+d(u) \in J(q,u)\). If \(y\in\band\), its cell intersects \(J(q,u)\) at \(y\) and belongs to \(\Post(q,u)\); if \(y\notin\band\), then \(J(q,u)\) exits \(\band\) and \(\bot\in\Post(q,u)\). Therefore,
+\[
+\mathcal{Q}\bigl(a(u)x + r + d(u)\bigr) \in \Post(q,u) \qquad \forall x\in q,\;\forall r\in[r_{\min}, r_{\max}].
+\]
+This exact behavioral inclusion satisfies the fundamental theorem of symbolic control~\cite[Sec.~1, Theorem~1]{symbolic}: any controller that keeps all abstract successors inside a safe region automatically keeps all concrete trajectories safe.
+
+As a concrete example under our main TD model, for the coldest cell \(q_0=[17.0, 17.5)\):
+\begin{itemize}
+  \item Action \(u=0.3\) gives \(J_{\mathrm{TD}}(q_0,0.3) = [17.081,\,21.595]\degc \subseteq \band\), intersecting \(Q_0\) while strictly excluding \(\bot\); hence \(u=0.3\) is certified safe.
+  \item Action \(u=0\) gives \(J_{\mathrm{TD}}(q_0,0) = [16.190,\,20.7175]\degc\), which dips below \(17\degc\) and includes \(\bot\); TD therefore rejects \(u=0\).
+\end{itemize}
+By contrast, under the refined PD model, when both neighbors are warm (e.g., \(q_L=q_R=[21.5,22.0]\)), the neighbor heat inflow is bounded below by \(2\alpha\cdot 21.5 = 19.35\degc\), giving \(J_{\mathrm{PD}}(q_9,q_0,q_9,0)=[20.240,\,20.7175]\degc \subseteq \band\). PD therefore certifies \(u=0\) as safe in that configuration, unlocking real energy savings without compromising formal safety.
+
+% ==============================================================================
+% SECTION 5: SAFETY SYNTHESIS AND GLOBAL GUARANTEE
+% ==============================================================================
+\section{Safety synthesis and global guarantee}
+\label{sec:synthesis}
+
+\subsection{Safety fixed-point algorithm}
+
+We apply the standard maximal safety fixed-point algorithm~\cite[Sec.~2.1, Algorithm~1]{symbolic} on the finite abstraction. Let \(Q_0\) be the set of safe cells, \(Q = Q_0 \cup \{\bot\}\), and initialize \(K_0 = Q_0\). At iteration \(j\), the controllable predecessor operator retains only cells admitting at least one action whose entire successor set stays inside \(K_j\):
+\[
+\Pre(K) = \bigl\{q \in Q_0 : \exists u \in U_d,\; \varnothing \neq \Post(q,u) \subseteq K\bigr\}, \qquad K_{j+1} = K_j \cap \Pre(K_j).
+\]
+Because \(K_{j+1}\subseteq K_j\) on a finite set, termination is guaranteed in at most \(|Q_0|\) iterations. Every controlled invariant subset of \(Q_0\) survives every pass; hence the fixed point \(K_*\) is the \textbf{largest controlled invariant subset} of \(Q_0\). For every winning state \(q\in K_*\), the maximal safe controller stores the complete set of certified actions:
+\[
+g_{\max}(q) = \bigl\{u \in U_d : \varnothing \neq \Post(q,u) \subseteq K_*\bigr\}.
+\]
+At runtime, when multiple actions are safe (as in PD and Monolithic), we select the \textbf{minimum-energy safe action} \(\min g_{\max}(q)\) to minimize heater usage while guaranteeing invariance.
+
+\subsection{TD synthesis result, PD comparison, and compositional safety proof}
+
+Table~\ref{tab:td-one-step} summarizes the one-step enclosure bounds under our primary TD contract across the entire comfort band \(\band\degc\).
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{\textbf{One-step safety verification of each discrete heater action under the primary TD contract.}}
+\label{tab:td-one-step}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|C{2.4cm}|C{3.6cm}|C{2.5cm}|L{6.4cm}|}
+\hline
+\rowcolor{um6pNavy}
+\textcolor{white}{\textbf{Action \(u\)}} &
+\textcolor{white}{\textbf{TD Enclosure over \(\band\)}} &
+\textcolor{white}{\textbf{TD Status}} &
+\textcolor{white}{\textbf{Worst-Case Physical Reason}} \\
+\hline
+\rowcolor{warnBg}
+\(u = 0.0\) & \([16.190,\,20.965]\degc\) & \textcolor{warnText}{\textbf{Rejected (\(\bot\))}} & With both neighbors at \(17\degc\), next temperature drops to \(16.190\degc\) (at most \(16.465\degc\) even from \(22\degc\)). \\
+\hline
+\rowcolor{um6pTealBg}
+\textbf{\(u = 0.3\)} & \textbf{\([17.081,\,21.721]\degc\)} & \textcolor{um6pTeal}{\textbf{Certified}} & Over the entire neighbor range \([15.30, 19.80]\), all concrete successors stay strictly inside \(\band\degc\). \\
+\hline
+\rowcolor{warnBg}
+\(u = 0.6\) & \([17.972,\,22.477]\degc\) & \textcolor{warnText}{\textbf{Rejected (\(\bot\))}} & With both neighbors at \(22\degc\), next temperature reaches \(22.477\degc\) (at least \(22.472\degc\) even from \(17\degc\)). \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{keyresult}{Global Compositional Safety Theorem (Induction over Any Ring Size \(N\geq 3\))}
+Under TD, all \(10\) cells survive the first fixed-point pass (\(K_* = Q_0\)), with \(g_i(T_i, 0) = \{0.3\}\) on \(\operatorname{dom} g_i = G_i \times \{0\}\)~\cite[Cor.~1]{symbolic}.
+\begin{itemize}
+  \item \textbf{Base case (\(k=0\)):} The initial state \(T(0)\in S = G\) satisfies every room's assumption \(w_i(0)\in A_{i,2}\).
+  \item \textbf{Inductive step:} If \(T(k)\in G=S\), contract compatibility ensures \(r_i(k)\in[15.30, 19.80]\) for every room \(i\). Successor inclusion and certification of \(u_i(k)\in g_i\) yield \(T_i(k+1)\in G_i\) for all \(i\), hence \(T(k+1)\in\prod_i G_i = S\).
+\end{itemize}
+By induction, safety holds for all \(k\ge 0\) and certifies \textbf{\(100\%\) of all \(10^N\) initial building states} for any \(N\ge 3\). Under PD, the same inductive argument applies with \(z_i=(q_{i-1}, q_{i+1})\in Q_0^2\): all \(1{,}000\) triples survive pass 1, certifying \(100\%\) of states with an average of \textbf{\(2.86/3\) (\(95.33\%\)) safe actions per room} (specifically: \(u=0\) is safe on \(930/1{,}000\) triples, \(u=0.3\) on all \(1{,}000/1{,}000\), and \(u=0.6\) on \(930/1{,}000\)).
+\end{keyresult}
+
+\subsection{Continuous-time strong contract satisfaction}
+
+To verify intersample safety for our primary TD policy \(u_i=0.3\), consider an inflated disturbance ball \(w_i(s)\in B_{\varepsilon}(A_{i,2})\) with margin \(\varepsilon=0.05\degc\) in the \(\ell_\infty\) norm throughout \([0,\tau_i]\). Then \(r_i(s)\in[15.255,\,19.845]\). Evaluating the continuous vector field in Equation~\eqref{eq:field} with \(\lambda_i=0.972\) and \(d(0.3)=1.305\) at the boundaries of \(\band\degc\) gives:
+\begin{align*}
+\dot T_i\Big|_{T_i=17} &\ge -0.972(17) + 15.255 + 1.305 = +0.036 > 0, \\
+\dot T_i\Big|_{T_i=22} &\le -0.972(22) + 19.845 + 1.305 = -0.234 < 0.
+\end{align*}
+These strictly inward boundary derivatives prevent any trajectory starting in \(G_i=\band\) from leaving during \([0,\tau_i]\), verifying \emph{strong contract satisfaction}~\cite[Prop.~3]{contracts}. Moreover, \((T_i(\tau_i), 0)\in\operatorname{dom}g_i\) ensures completeness at the next sampling instant. Combined with Assumptions~1--3 and \(G=S\), the contract composition theorem~\cite[Thm.~1]{contracts} establishes continuous-time safety for the entire \(N\)-room building.
+
+% ==============================================================================
+% SECTION 6: C++20 IMPLEMENTATION, OPTIMIZATIONS & SOFTWARE DELIVERABLES
+% ==============================================================================
+\section{C++20 implementation optimizations and software tools}
+
+All three symbolic synthesis engines---Contract TD, Contract PD, and Naive Monolithic---are implemented in modern C++20 (\texttt{thermostat/src/}) compiled with MSVC~17.14 in Release mode (\texttt{/O2}), backed by automated unit verification (\texttt{ctest}) and an interactive Dear ImGui + OpenGL desktop simulator.
+
+\textbf{1. Exact fixed-point integer arithmetic (\(\times 2000\) scaling).}
+Because \(\alpha=0.450\), \(\beta=0.045\), \(\gamma=0.090\) are exact multiples of \(10^{-3}\), cell endpoints are multiples of \(0.5\), and \(1000\gamma u \in \{0, 27, 54\}\), multiplying Equation~\eqref{eq:local} by \(2000\) converts every corner evaluation into \textbf{exact 64-bit integer arithmetic} with zero floating-point rounding drift. For instance, the TD lower corner of \(q_0=[17.0, 17.5)\) under \(u=0.3\) evaluates directly to
+\[
+28\cdot 34 + 2(2\cdot 450\cdot 17 - 45 + 27\cdot 50) = 34{,}162 \;\Longleftrightarrow\; 17.081\degc,
+\]
+compared exactly against integer safety bounds \(34{,}000\) (\(17\degc\)) and \(44{,}000\) (\(22\degc\)). The same exact integer enclosure kernel powers TD, PD, and Monolithic alike, guaranteeing mathematically consistent comparisons across all three approaches.
+
+\textbf{2. Two-corner monotone enclosures and bitmask fixed points.}
+For TD and PD, each local successor set is packed into a 16-bit bitmask (\texttt{uint16\_t}: bits \(0\text{--}9\) for safe cells, bit \(10\) for \(\bot\)). The contiguous range of intersecting cells is populated via bit shifts in \(\mathcal{O}(1)\), and safety inclusion reduces to a single bitwise test:
+\texttt{(mask != 0) \&\& ((mask \& winning\_mask) == mask)}.
+Each state's maximal safe action set fits in a single byte (\texttt{uint8\_t} 3-bit mask). Both TD (\texttt{72 B}) and PD (\texttt{7,002 B}) operate in stack/contiguous flat arrays with zero dynamic per-transition pointer overhead.
+
+\textbf{3. Compact 32-bit packed representation for the Monolithic baseline.}
+To make the Naive Monolithic benchmark as competitive as possible (avoiding artificial slowdowns from \texttt{std::vector} per transition), we pack each \(N\)-dimensional successor hyper-rectangle \((q_{\min,0}, q_{\max,0}, \dots, q_{\min,N-1}, q_{\max,N-1})\) into a single flat \texttt{uint32\_t} per state--action pair (plus 5 bytes per state for winning/policy flags). This tight encoding is what enabled our hardware to execute a \textbf{live exact Monolithic synthesis up to \(N=6\)} (\(729{,}000{,}000\) transitions, \(2.72\text{ GiB}\)) on a single workstation, providing hard empirical proof of the \(N\ge 7\) RAM wall.
+
+\textbf{4. Interactive Desktop Application and Reproducible CLI Harness.}
+In addition to the headless benchmark CLI (\texttt{thermostat\_cli}) that exported our 123-row live CSV dataset (\texttt{benchmark\_comparison.csv}), we built a streamlined desktop GUI (\texttt{thermostat\_gui}) featuring a centralized top \textbf{Approach} dropdown (Contract TD, Contract PD, Naive Monolithic with an explicit safety warning popup for \(N\ge 6\)), live controller policy inspection across all cells/triples, closed-loop thermal simulation across four initial profiles, and interactive 3-way comparison charts (Synthesis Time, Memory, Permissiveness, and Summary).
+
+% ==============================================================================
+% SECTION 7: COMPREHENSIVE 3-WAY BENCHMARK RESULTS
+% ==============================================================================
+\section{Three-way benchmark results}
+
+\subsection{Measurement methodology}
+
+All measurements were collected in Release mode (\texttt{MSVC-17.14}) using the monotonic clock \texttt{std::chrono::steady\_clock} inside the headless C++ benchmark binary and saved to \texttt{thermostat/benchmark\_comparison.csv} (123 rows \(\times\) 37 columns). Each offline synthesis run splits timing into abstraction construction (\(\Tabs\)) and safety fixed-point synthesis (\(\Tctrl\)), averaged over \(1{,}000\) repeats for TD, \(200\) repeats for PD, and \(20 / 5 / 3 / 1\) repeats for Monolithic at \(N=3 / 4 / 5 / 6\) respectively. Process Peak Resident Set Size (Peak RSS) was recorded in isolated child processes per configuration via Windows \texttt{GetProcessMemoryInfo}. Closed-loop simulations were executed across four canonical temperature profiles: \texttt{warm} (all \(22\degc\)), \texttt{ramp} (\(17\to 22\degc\)), \texttt{alternating} (\(17/22\degc\)), and \texttt{cold} (all \(17\degc\)).
+
+\subsection{Offline synthesis scalability: TD vs.\ PD vs.\ Naive Monolithic}
+
+Table~\ref{tab:offline-bench} presents the live hardware synthesis benchmarks across \(N=3\) up to \(N=1{,}000{,}000\) rooms, including our live measured Monolithic run at \(N=6\). Figure~\ref{fig:scaling} visualizes the exponential divergence in both runtime and memory.
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Live offline synthesis comparison across all three approaches (MSVC-17.14 Release).} TD is our primary focus (\(\mathcal{O}(1)\), \(0.139\,\mu\mathrm{s}\), \(72\text{ B}\)); PD is our most affine and optimized decentralized controller (\(\mathcal{O}(1)\), \(13.74\,\mu\mathrm{s}\), \(6.84\text{ KiB}\)); Monolithic is measured live through \(N=6\) before hitting the \(N\ge 7\) RAM wall.}
+\label{tab:offline-bench}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\small
+\begin{tabular}{|C{1.3cm}|L{2.5cm}|R{1.8cm}|R{2.0cm}|R{2.1cm}|R{2.1cm}|R{1.9cm}|R{2.0cm}|C{1.2cm}|}
+\hline
+\rowcolor{um6pNavy}
+\textcolor{white}{\textbf{Rooms}} &
+\textcolor{white}{\textbf{Approach}} &
+\textcolor{white}{\textbf{\(\Tabs\)}} &
+\textcolor{white}{\textbf{\(\Tctrl\)}} &
+\textcolor{white}{\textbf{Total Time}} &
+\textcolor{white}{\textbf{Speedup}} &
+\textcolor{white}{\textbf{Ctrl Size}} &
+\textcolor{white}{\textbf{Peak RSS}} &
+\textcolor{white}{\textbf{Cert.}} \\
+\hline
+\multirow{3}{*}{\textbf{3}} &
+\cellcolor{um6pOrangeBg}\textbf{\color{um6pOrangeDark}Contract TD} & 0.110\,$\mu$s & 0.029\,$\mu$s & \textbf{0.139\,$\mu$s} & \textbf{7,362$\times$} & 72\,B & 4.71\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{um6pTealBg}\textbf{\color{um6pTeal}Contract PD} & 10.72\,$\mu$s & 3.02\,$\mu$s & \textbf{13.74\,$\mu$s} & \textbf{74.4$\times$} & 6.84\,KiB & 4.73\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{rowStripe}\textbf{\color{um6pNavy}Monolithic} & 437.3\,$\mu$s & 585.3\,$\mu$s & 1.023\,ms & 1$\times$ & 110.4\,KiB & 4.81\,MiB & 100\% \\
+\hline
+\multirow{3}{*}{\textbf{4}} &
+\cellcolor{um6pOrangeBg}\textbf{\color{um6pOrangeDark}Contract TD} & 0.110\,$\mu$s & 0.029\,$\mu$s & \textbf{0.139\,$\mu$s} & \textbf{367,162$\times$} & 72\,B & 4.71\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{um6pTealBg}\textbf{\color{um6pTeal}Contract PD} & 10.72\,$\mu$s & 3.02\,$\mu$s & \textbf{13.74\,$\mu$s} & \textbf{3,711$\times$} & 6.84\,KiB & 4.73\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{rowStripe}\textbf{\color{um6pNavy}Monolithic} & 15.37\,ms & 35.62\,ms & 51.00\,ms & 1$\times$ & 3.14\,MiB & 10.87\,MiB & 100\% \\
+\hline
+\multirow{3}{*}{\textbf{5}} &
+\cellcolor{um6pOrangeBg}\textbf{\color{um6pOrangeDark}Contract TD} & 0.110\,$\mu$s & 0.029\,$\mu$s & \textbf{0.139\,$\mu$s} & \textbf{20.16M$\times$} & 72\,B & 4.70\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{um6pTealBg}\textbf{\color{um6pTeal}Contract PD} & 10.72\,$\mu$s & 3.02\,$\mu$s & \textbf{13.74\,$\mu$s} & \textbf{203.7k$\times$} & 6.84\,KiB & 4.73\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{rowStripe}\textbf{\color{um6pNavy}Monolithic} & 560.0\,ms & 2.240\,s & 2.800\,s & 1$\times$ & 93.17\,MiB & 97.98\,MiB & 100\% \\
+\hline
+\multirow{3}{*}{\textbf{6}} &
+\cellcolor{um6pOrangeBg}\textbf{\color{um6pOrangeDark}Contract TD} & 0.110\,$\mu$s & 0.029\,$\mu$s & \textbf{0.139\,$\mu$s} & \textbf{1.18B$\times$} & 72\,B & 4.72\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{um6pTealBg}\textbf{\color{um6pTeal}Contract PD} & 10.72\,$\mu$s & 3.02\,$\mu$s & \textbf{13.74\,$\mu$s} & \textbf{11.94M$\times$} & 6.84\,KiB & 4.73\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{rowStripe}\textbf{\color{um6pNavy}Monolithic (Live)} & 20.51\,s & 143.57\,s & \textbf{164.09\,s} & 1$\times$ & \textbf{2.72\,GiB} & \textbf{2,791\,MiB} & 100\% \\
+\hline
+\multirow{3}{*}{\textbf{7}} &
+\cellcolor{um6pOrangeBg}\textbf{\color{um6pOrangeDark}Contract TD} & 0.110\,$\mu$s & 0.029\,$\mu$s & \textbf{0.139\,$\mu$s} & $\infty$ & 72\,B & 4.71\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{um6pTealBg}\textbf{\color{um6pTeal}Contract PD} & 10.72\,$\mu$s & 3.02\,$\mu$s & \textbf{13.74\,$\mu$s} & $\infty$ & 6.84\,KiB & 4.73\,MiB & 100\% \\ \cline{2-9}
+& \cellcolor{warnBg}\textcolor{warnText}{\textbf{Monolithic}} & \multicolumn{4}{c|}{\cellcolor{warnBg}\textcolor{warnText}{\textbf{INTRACTABLE RAM WALL ($2.19\times 10^{10}$ pairs)}}} & \cellcolor{warnBg}\textcolor{warnText}{\textbf{81.5\,GiB}} & \cellcolor{warnBg}\textcolor{warnText}{OOM} & \cellcolor{warnBg}\textcolor{warnText}{---} \\
+\hline
+\multirow{3}{*}{\textbf{$10^6$}} &
+\cellcolor{um6pOrangeBg}\textbf{\color{um6pOrangeDark}Contract TD} & 0.110\,$\mu$s & 0.029\,$\mu$s & \textbf{0.139\,$\mu$s} & $\infty$ & 72\,B & 31.42\,MiB$^{*}$ & 100\% \\ \cline{2-9}
+& \cellcolor{um6pTealBg}\textbf{\color{um6pTeal}Contract PD} & 10.72\,$\mu$s & 3.02\,$\mu$s & \textbf{13.74\,$\mu$s} & $\infty$ & 6.84\,KiB & 31.45\,MiB$^{*}$ & 100\% \\ \cline{2-9}
+& \cellcolor{warnBg}\textcolor{warnText}{\textbf{Monolithic}} & \multicolumn{7}{c|}{\cellcolor{warnBg}\textcolor{warnText}{\textbf{INTRACTABLE ($30^{1{,}000{,}000}$ state--action pairs)}}} \\
+\hline
+\end{tabular}}
+\vspace{2pt}
+{\footnotesize\color{um6pMuted}$^{*}$At $N=10^6$, Peak RSS reflects the $\mathcal{O}(N)$ online simulation state arrays (20\,MB for room temperatures/buffers), while controller memory stays constant at 72\,B (TD) and 6.84\,KiB (PD).}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_scaling_3way.png}
+\caption{\textbf{Offline synthesis time and controller memory scaling across all three approaches.} Both contract methods exhibit strictly flat \(\mathcal{O}(1)\) curves (TD at \(0.139\,\mu\mathrm{s}\) / \(72\text{ B}\), PD at \(13.74\,\mu\mathrm{s}\) / \(6.84\text{ KiB}\)), whereas Monolithic hits \(164.1\text{ s}\) and \(2.72\text{ GiB}\) at live \(N=6\) before colliding with the \(16\text{ GiB}\) RAM ceiling at \(N=7\).}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Permissiveness, energy savings, and large-\texorpdfstring{\(N\)}{N} online throughput}
+
+Offline scalability tells only half the story: Table~\ref{tab:perm-energy} and Figure~\ref{fig:perm-energy} compare controller \textbf{permissiveness} (size of the certified safe action set) and \textbf{closed-loop energy usage} across all four initial profiles.
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Permissiveness and closed-loop energy comparison across all three approaches (100 ticks, 0 safety violations across every run).} Contract PD recovers the exact maximal safe action set and exact energy savings of Monolithic while scaling to \(N=10^6\).}
+\label{tab:perm-energy}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\small
+\begin{tabular}{|L{2.8cm}|C{2.4cm}|C{2.6cm}|C{2.2cm}|C{2.2cm}|C{2.2cm}|C{2.2cm}|}
+\hline
+\rowcolor{um6pNavy}
+\textcolor{white}{\textbf{Approach}} &
+\textcolor{white}{\textbf{Safe Actions / Room}} &
+\textcolor{white}{\textbf{Safe Joint Acts (\(N=5\))}} &
+\textcolor{white}{\textbf{Warm \(\bar u\) (Save)}} &
+\textcolor{white}{\textbf{Ramp \(\bar u\) (Save)}} &
+\textcolor{white}{\textbf{Alt. \(\bar u\) (Save)}} &
+\textcolor{white}{\textbf{Cold \(\bar u\) (Save)}} \\
+\hline
+\rowcolor{um6pOrangeBg}
+\textbf{\color{um6pOrangeDark}Contract TD (Main)} &
+1.00 / 3 (33.3\%) &
+1.00 / 243 (0.41\%) &
+0.3000 (0.0\%) &
+0.3000 (0.0\%) &
+0.3000 (0.0\%) &
+0.3000 (0.0\%) \\
+\hline
+\rowcolor{um6pTealBg}
+\textbf{\color{um6pTeal}Contract PD (Affine)} &
+\textbf{2.86 / 3 (95.3\%)} &
+\textbf{193.15 / 243 (79.5\%)} &
+\textbf{0.2760 (-8.0\%)} &
+\textbf{0.2850 (-5.0\%)} &
+\textbf{0.2862 (-4.6\%)} &
+\textbf{0.2910 (-3.0\%)} \\
+\hline
+\rowcolor{rowStripe}
+\textbf{\color{um6pNavy}Naive Monolithic} &
+2.86 / 3 (95.3\%) &
+193.15 / 243 (79.5\%) &
+0.2760 (-8.0\%) &
+0.2850 (-5.0\%) &
+0.2862 (-4.6\%) &
+0.2910 (-3.0\%) \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_permissiveness_energy.png}
+\caption{\textbf{Permissiveness and closed-loop heater effort across all three approaches.} (a) PD matches the Monolithic maximal safe action set identically at every measured dimension \(N=3..6\). (b) Under minimum-energy selection, PD matches Monolithic energy savings identically (\(-3.0\%\) to \(-8.0\%\) over 100 ticks; up to \(-12.0\%\) on warm 50-tick horizons) compared to TD.}
+\label{fig:perm-energy}
+\end{figure}
+
+Finally, Table~\ref{tab:large-n} reports live closed-loop online simulation throughput up to \textbf{\(N = 1{,}000{,}000\) rooms} (warm profile, 50 ticks for \(N\ge 50{,}000\), 100 ticks for \(N\le 10{,}000\)). Both decentralized controllers execute online updates in \(\approx 7.3\text{--}12.5\text{ ns/(room}\cdot\text{tick)}\), simulating a million-room building in under \(0.61\text{ s}\) with zero safety violations.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{\textbf{Live online simulation scaling for Contract TD and Contract PD up to \(N=1{,}000{,}000\) rooms (warm profile, 0 safety violations).}}
+\label{tab:large-n}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|R{2.0cm}|R{2.2cm}|R{2.4cm}|R{2.2cm}|R{2.4cm}|R{2.4cm}|C{2.0cm}|}
+\hline
+\rowcolor{um6pNavy}
+\textcolor{white}{\textbf{Rooms \(N\)}} &
+\textcolor{white}{\textbf{TD Sim Time}} &
+\textcolor{white}{\textbf{TD Latency}} &
+\textcolor{white}{\textbf{PD Sim Time}} &
+\textcolor{white}{\textbf{PD Latency}} &
+\textcolor{white}{\textbf{PD Energy Save}} &
+\textcolor{white}{\textbf{Violations}} \\
+\hline
+100 & 73.5\,$\mu$s & 7.35\,ns/(r$\cdot$t) & 115.3\,$\mu$s & 11.53\,ns/(r$\cdot$t) & -8.0\% & 0 \\
+\hline
+\rowcolor{rowStripe}
+1,000 & 735.0\,$\mu$s & 7.35\,ns/(r$\cdot$t) & 1.14\,ms & 11.42\,ns/(r$\cdot$t) & -8.0\% & 0 \\
+\hline
+10,000 & 7.61\,ms & 7.61\,ns/(r$\cdot$t) & 11.91\,ms & 11.91\,ns/(r$\cdot$t) & -8.0\% & 0 \\
+\hline
+\rowcolor{rowStripe}
+100,000 & 47.58\,ms & 9.52\,ns/(r$\cdot$t) & 106.88\,ms & 21.38\,ns/(r$\cdot$t) & -12.0\% & 0 \\
+\hline
+\rowcolor{um6pTealBg}
+\textbf{1,000,000} & \textbf{436.64\,ms} & \textbf{8.73\,ns/(r$\cdot$t)} & \textbf{604.29\,ms} & \textbf{12.09\,ns/(r$\cdot$t)} & \textbf{-12.0\%} & \textbf{0} \\
+\hline
+\end{tabular}}
+\end{table}
+
+\subsection{Key benchmark takeaways}
+
+\begin{um6pbox}[um6pOrange]{Synthesis Trade-off Summary}
+\begin{itemize}
+  \item \textbf{\color{um6pOrangeDark}Contract TD (Main Focus):} Achieves the absolute fastest synthesis (\(0.139\,\mu\mathrm{s}\), \textbf{\(1.18\text{ billion}\times\) faster than Monolithic at \(N=6\)}), smallest footprint (\(72\text{ B}\), \textbf{\(40.6\text{M}\times\) smaller at \(N=6\)}), zero inter-room communication, and complete continuous-time strong contract certification. Its sole cost is conservatism (\(u=0.3\) always).
+  \item \textbf{\color{um6pTeal}Contract PD (Most Affine \& Most Optimized):} Requires only \(13.74\,\mu\mathrm{s}\) and \(6.84\text{ KiB}\) (\textbf{\(11.94\text{M}\times\) faster than Monolithic at \(N=6\)}) while eliminating all conservatism of TD---matching the exact maximal safe action set (\(95.33\%\)/room) and exact energy savings (\(-3\%\) to \(-12\%\)) of the centralized optimum at \(\mathcal{O}(1)\) synthesis cost, in exchange for 1-hop neighbor cell sensing.
+  \item \textbf{\color{um6pNavy}Naive Monolithic (Baseline):} Confirms experimentally that PD incurs \textbf{zero loss of permissiveness} relative to global centralization, while empirically proving that explicit joint synthesis hits an insurmountable hardware wall at \(N\ge 7\) (\(81.5\text{ GiB}\) RAM).
+\end{itemize}
+\end{um6pbox}
+
+\section{Limitations and outlook}
+
+\textbf{Safety at and between samples.}
+Both contract controllers are formally certified at every discrete tick from any initial state inside \(\band^N\). The continuous-time intersample proof in Section~\ref{sec:synthesis} applies when the physical plant follows the continuous thermal ODE \(\dot T=F(T,u)\) with zero-order hold actuation. Modifying thermal parameters or adding outdoor weather disturbances requires recomputing the boundary derivative bounds. Recovering from an unsafe initial state outside \(\band^N\) would additionally require a reachability--stay specification.
+
+\textbf{Choosing between TD and PD in deployment.}
+Our primary TD approach is ideal for ultra-low-cost, wireless-free smart thermostats where inter-room communication is unavailable or unreliable: its \(72\text{ B}\) policy runs with zero network dependency and formal intersample guarantees. Whenever 1-hop neighbor temperature exchange is available over a local building bus, our refined PD approach is strictly dominant in control performance, recovering the exact monolithic maximal safe action set and reducing heating energy by \(3\%\text{--}12\%\) while retaining \(\mathcal{O}(1)\) synthesis complexity for buildings of arbitrary size.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\renewcommand{\refname}{References}
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{3}
+\setlength{\itemsep}{3pt}
+\bibitem{course}
+Adnane Saoud, \emph{Project -- Symbolic Control}, Computation Theory
+project specification, Mohammed VI Polytechnic University (UM6P), College of Computing, Fall 2026.
+\bibitem{contracts}
+Adnane Saoud, Antoine Girard, and Laurent Fribourg, \emph{Contract-Based Design of
+Symbolic Controllers for Safety in Distributed Multiperiodic Sampled-Data
+Systems}, IEEE Transactions on Automatic Control, 66(3),
+1055--1070, 2021. \href{https://doi.org/10.1109/TAC.2020.2992446}{doi:10.1109/TAC.2020.2992446}.
+\bibitem{symbolic}
+Antoine Girard, Pierre-Jean Meyer, and Adnane Saoud, \emph{Approches symboliques pour le
+contr\^ole des syst\`emes non lin\'eaires}, Techniques de l'Ing\'enieur,
+\href{https://www.techniques-ingenieur.fr/ressources-documentaires/automatique-robotique-th16/automatique-et-ingenierie-systeme-ti660/approches-symboliques-pour-le-controle-des-systemes-non-lineaires-s7467}{S7467}, 2024.
+\end{thebibliography}
+\endgroup
+
+\end{document}
