@@ -19,5 +19,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.log
+imgui.ini
+*.zip
 controller_cache*.npz
 extracted_pdf_text.txt
