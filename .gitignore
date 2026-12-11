@@ -10,14 +10,19 @@ bin/
 
 # Exclude figures, documentation, and MATLAB reference code
 figures/
+!report/figures/
+!report/figures/*.png
 docs/
 matlab_reference/
 *.pdf
+!report/Thermostat_Project_Report.pdf
 
 # Python bytecode and temporary files
 __pycache__/
 *.py[cod]
 *$py.class
 *.log
+imgui.ini
+*.zip
 controller_cache*.npz
 extracted_pdf_text.txt

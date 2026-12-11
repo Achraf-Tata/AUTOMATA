@@ -21,8 +21,9 @@ The repository contains two independently buildable applications.
 
 | Application | Control objective | Approach |
 | --- | --- | --- |
-| [Robot navigation](robot_navigation/README.md) | Visit either waypoint R1 or R2, then reach R3 while avoiding R4 and visiting only one waypoint before completion. | A unicycle model, interval reachability, a five-state mission automaton, and backward reachability on the product state space. |
-| [Building temperature control](building_temperature_control/README.md) | Keep the temperatures of rooms connected in a ring within a prescribed comfort interval. | Local symbolic abstractions, safety fixed points, and assume-guarantee contracts for the coupled rooms. |
+| [Robot navigation](1_robot_navigation/README.md) | Visit either waypoint R1 or R2, then reach R3 while avoiding R4 and visiting only one waypoint before completion. | Naive explicit baseline vs. optimized OpenMP unicycle solver with interval reachability, a five-state mission automaton, and backward reachability on the product space. |
+| [Circular building thermostat](thermostat/README.md) | Keep all rooms of an $N$-room circular building inside $[17, 22]\,^\circ\text{C}$ at every tick. | Three symbolic synthesis approaches: **Contract TD** (primary focus, zero comm., $0.139\,\mu\text{s}$, $72\text{ B}$), **Contract PD** (most affine & optimized, 1-hop neighbor-aware, exact maximal safe set in $13.74\,\mu\text{s}$), and **Naive Monolithic** centralized baseline (measured live up to $N=6$). |
+| [Project report](report/Thermostat_Project_Report.pdf) | Formal proofs, C++20 optimizations, and 3-way hardware benchmark report. | LaTeX report ([source](report/Thermostat_Project_Report.tex)) with UM6P & College of Computing branding, formal contract verification, and full comparative tables/figures. |
 
 The robot application follows the numerical example in *Approches symboliques pour le contrôle des systèmes non linéaires*. The building application explores compositional control for a coupled thermal network. [Paper by Antoine Girard, Pierre-Jean Meyer and Adnane Saoud](https://doi.org/10.51257/a-v1-s7467)
 
@@ -38,14 +39,14 @@ The robot application follows the numerical example in *Approches symboliques po
 - **Controller persistence** with model and arena matching, payload checksums, and atomic file replacement.
 - **Console prototype** and tests for the model, abstraction, automaton, synthesis, and simulation.
 
-### Building temperature control
+### Circular building thermostat
 
-- **Coupled thermal dynamics** with heat exchange between neighboring rooms and the exterior.
-- **Local safety controllers** obtained by iteratively computing controlled invariant sets.
-- **Assume-guarantee composition** using bounds on neighboring room temperatures.
-- **OpenMP benchmarks** for synthesizing room controllers across different network sizes.
-- **A 24-hour, 16-room simulation** with changing outdoor temperature and CSV output.
-- **Course competition benchmarks** and a comparison of local versus global state-space sizes.
+- **Three benchmarked symbolic synthesis engines** in C++20:
+  - **Contract TD (Main Focus):** Totally decentralized assume–guarantee contract (zero inter-room communication, $10$ states, $30$ transitions, $0.139\,\mu\text{s}$, $72\text{ B}$, continuous-time strong contract satisfaction).
+  - **Contract PD (Most Affine & Optimized):** 1-hop neighbor-aware contract ($1{,}000$ triples, $13.74\,\mu\text{s}$, $6.84\text{ KiB}$, $\mathcal{O}(1)$ in $N$) recovering the exact maximal safe action set ($95.33\%$/room) and exact energy savings ($-3\%$ to $-12\%$) of the monolithic optimum.
+  - **Naive Monolithic (Centralized Baseline):** Compact 32-bit packed joint synthesis ($10^N \times 3^N = 30^N$) measured live up to $N = 6$ ($164.09\text{ s}$, $2.72\text{ GiB}$).
+- **Interactive Dear ImGui + OpenGL desktop app (`thermostat_gui`)** with centralized approach selector, controller inspection, high-$N$ warning dialog, live simulation across 4 initial profiles, and 3-way comparison charts.
+- **Reproducible 123-row live hardware benchmark dataset** in [`thermostat/benchmark_comparison.csv`](thermostat/benchmark_comparison.csv) spanning $N = 3$ to $N = 1{,}000{,}000$.
 
 ## Synthesis pipeline
 
@@ -86,69 +87,53 @@ Run the following commands from the repository root. The examples use Debug buil
 ### Robot
 
 ```sh
-cmake -S robot_navigation -B build/robot -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/robot --config Debug --parallel 4
+cmake -S 1_robot_navigation -B build/robot -DCMAKE_BUILD_TYPE=Release
+cmake --build build/robot --config Release --parallel 4
+ctest --test-dir build/robot -C Release --output-on-failure
 ```
 
-On Windows with Visual Studio, launch the GUI and tests with PowerShell.
+See [1_robot_navigation/README.md](1_robot_navigation/README.md) for naive vs. optimized benchmark commands (`robot_benchmark`) and GUI usage.
+
+### Circular building thermostat
+
+```sh
+cmake -S thermostat -B thermostat/build -DCMAKE_BUILD_TYPE=Release
+cmake --build thermostat/build --config Release --parallel 4
+ctest --test-dir thermostat/build -C Release --output-on-failure
+```
+
+On Windows with Visual Studio, launch the desktop GUI or headless CLI with PowerShell:
 
 ```powershell
-.\build\robot\Debug\prototype_gui.exe
-ctest --test-dir build/robot -C Debug --output-on-failure
+.\thermostat\build\Release\thermostat_gui.exe
+.\thermostat\build\Release\thermostat_cli.exe --approach=contract_td --rooms=5
 ```
 
-With Ninja or Unix Makefiles, executables are placed directly in `build/robot`. On Linux, run
-
-```sh
-./build/robot/prototype_gui
-ctest --test-dir build/robot --output-on-failure
-```
-
-For a Windows Ninja build, launch `build\robot\prototype_gui.exe` and use the same CTest command. Run `prototype_navigation` without arguments for the full-resolution console demo.
-
-In the GUI, configure the starting pose and regions, select **Run solver**, then start the simulation. Recompute the controller after editing the arena. [Robot model, controls and implementation notes](robot_navigation/README.md)
-
-### Building
-
-```sh
-cmake -S building_temperature_control -B build/building -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/building --config Debug --parallel 4
-```
-
-On Windows with Visual Studio, run
-
-```powershell
-.\build\building\Debug\test_building.exe
-.\build\building\Debug\circular_building.exe
-```
-
-With Ninja or Unix Makefiles, executables are placed directly in `build/building`. On Linux, run
-
-```sh
-./build/building/test_building
-./build/building/circular_building
-```
-
-For a Windows Ninja build, use the same executable names with the `.exe` extension directly under `build\building`.
-
-The building application prints its benchmarks and writes `circular_building_24h.csv` in the current working directory. [Thermal model and benchmark details](building_temperature_control/README.md)
+See [thermostat/README.md](thermostat/README.md) and [report/Thermostat_Project_Report.pdf](report/Thermostat_Project_Report.pdf) for full theory and benchmark results.
 
 ## Repository structure
 
 ```text
 AUTOMATA/
-├── robot_navigation/
-│   ├── include/         Model, grid, automaton, solver and GUI interfaces
-│   ├── src/             Synthesis, simulation and application entry points
-│   ├── tests/           Robot verification suite
+├── 1_robot_navigation/
+│   ├── naive/           Explicit baseline robot solver
+│   ├── optimized/       Optimized OpenMP solver & interactive GUI
+│   ├── benchmark.cpp    Headless naive vs. optimized benchmark harness
+│   ├── benchmark_results.csv
 │   ├── CMakeLists.txt
 │   └── README.md
-├── building_temperature_control/
-│   ├── include/         Thermal network and local contract interfaces
-│   ├── src/             Contract synthesis, benchmarks and simulation
-│   ├── tests/           Thermal network verification suite
+├── thermostat/
+│   ├── include/         Core headers for TD, PD, Monolithic & simulation
+│   ├── src/             C++20 synthesis engines, CLI, and Dear ImGui GUI
+│   ├── tests/           Automated unit and safety verification tests
+│   ├── benchmark_comparison.csv
 │   ├── CMakeLists.txt
 │   └── README.md
+├── report/
+│   ├── Thermostat_Project_Report.tex
+│   ├── Thermostat_Project_Report.pdf
+│   ├── logos/           UM6P & College of Computing logos
+│   └── figures/         3-way scaling, architecture & energy charts
 └── README.md
 ```
 
@@ -163,7 +148,7 @@ All five robot CTest groups and all four building test sections passed in a Wind
 - Controllers are published on the GUI thread from independent worker snapshots. Saved policies are checked against the current configuration; incompatible or damaged files leave active tables unchanged.
 - The building suite still passes, including an eight-room simulation over 2,000 sampling steps. The building implementation is unchanged by the robot fixes.
 
-The policy certificate checks the constructed symbolic transition relation. Sampled concrete cell and disturbance corners provide an additional check of the interval bounds. [Robot validation details](robot_navigation/README.md#validation)
+The policy certificate checks the constructed symbolic transition relation. Sampled concrete cell and disturbance corners provide an additional check of the interval bounds. [Robot validation details](1_robot_navigation/README.md)
 
 **Existing robot installations:** the `CTRL2.00` cache replaces the previous format. Select **Run solver** once to regenerate an old `controller.bin`.
 
