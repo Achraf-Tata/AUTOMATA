@@ -25,5 +25,7 @@ __pycache__/
 *.log
 imgui.ini
 *.zip
+controller.bin
 controller_cache*.npz
 extracted_pdf_text.txt
+dist/

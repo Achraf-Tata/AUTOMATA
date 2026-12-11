@@ -1,166 +1,166 @@
-# AUTOMATA
+<p align="center">
+  <img src="report/logos/um6p_cc_logo.png" alt="UM6P College of Computing" width="440">
+</p>
 
-Symbolic controller synthesis for robot navigation and building temperature control, implemented in C++20 for the Computation Theory course.
+<h1 align="center">AUTOMATA — Symbolic Control in C++20</h1>
 
-The project connects continuous physical models with finite-state automata. It builds symbolic abstractions, computes control policies with fixed-point algorithms, and simulates the resulting closed-loop systems under bounded disturbances.
+<p align="center">
+  <strong>Mohammed VI Polytechnic University (UM6P) &middot; College of Computing &middot; Computation Theory (Fall 2026)</strong><br>
+  Formal symbolic controller synthesis, assume&ndash;guarantee safety contracts, interactive desktop simulators, and reproducible hardware benchmarks for two nonlinear continuous control problems.
+</p>
 
-## Contents
+<p align="center">
+  <a href="https://github.com/Achraf-Tata/AUTOMATA/actions/workflows/ci.yml"><img src="https://github.com/Achraf-Tata/AUTOMATA/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Achraf-Tata/AUTOMATA/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-1B365D.svg" alt="Release v1.0.0"></a>
+  <img src="https://img.shields.io/badge/C%2B%2B-20-C4451D.svg" alt="C++20">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1E6B52.svg" alt="MIT License"></a>
+</p>
 
-- [Overview](#overview)
-- [Features](#features)
-- [Synthesis pipeline](#synthesis-pipeline)
-- [Build and run](#build-and-run)
-- [Repository structure](#repository-structure)
-- [Validation and current status](#validation-and-current-status)
-- [Team](#team)
-- [References](#references)
+---
+
+## Project Deliverables
+
+| Deliverable | Description | Direct Access |
+| :--- | :--- | :--- |
+| **Final Project Report** | 12-page formal report covering the circular building thermal model, contract assumptions (Assumptions 1&ndash;3), safety fixed point, intersample proof, C++20 implementation, and 3-way hardware benchmarks. | [**Read Report (PDF)**](report/Thermostat_Project_Report.pdf) &middot; [LaTeX source](report/Thermostat_Project_Report.tex) |
+| **Defense Presentation** | 26-slide widescreen deck covering both projects (Mobile Robot &amp; Circular Building) with full comparative benchmark tables and scaling plots. | [**View Slides (PDF)**](report/Automata_Presentation.pdf) &middot; [LaTeX source](report/Automata_Presentation.tex) |
+| **Release Package (`v1.0.0`)** | Prebuilt Windows x64 binaries (`thermostat_gui`, `thermostat_cli`, `robot_optimized`, `robot_naive`, `robot_benchmark`), both PDFs, and raw benchmark CSVs. | [**Download Release `v1.0.0`**](https://github.com/Achraf-Tata/AUTOMATA/releases/tag/v1.0.0) |
+| **Benchmark Datasets** | Raw, reproducible C++20 hardware measurements across all variants and room counts. | [Robot CSV](1_robot_navigation/benchmark_results.csv) &middot; [Thermostat CSV](thermostat/benchmark_comparison.csv) |
+
+---
 
 ## Overview
 
-The repository contains two independently buildable applications.
+This repository contains two independent, self-contained C++20 symbolic control projects with their own `CMakeLists.txt`, automated CTest verification suites, and Dear ImGui + OpenGL desktop applications:
 
-| Application | Control objective | Approach |
-| --- | --- | --- |
-| [Robot navigation](1_robot_navigation/README.md) | Visit either waypoint R1 or R2, then reach R3 while avoiding R4 and visiting only one waypoint before completion. | Naive explicit baseline vs. optimized OpenMP unicycle solver with interval reachability, a five-state mission automaton, and backward reachability on the product space. |
-| [Circular building thermostat](thermostat/README.md) | Keep all rooms of an $N$-room circular building inside $[17, 22]\,^\circ\text{C}$ at every tick. | Three symbolic synthesis approaches: **Contract TD** (primary focus, zero comm., $0.139\,\mu\text{s}$, $72\text{ B}$), **Contract PD** (most affine & optimized, 1-hop neighbor-aware, exact maximal safe set in $13.74\,\mu\text{s}$), and **Naive Monolithic** centralized baseline (measured live up to $N=6$). |
-| [Project report & slides](report/Thermostat_Project_Report.pdf) | Formal proofs, C++20 optimizations, and 3-way hardware benchmarks across both projects. | LaTeX report ([source](report/Thermostat_Project_Report.tex)) and 26-slide presentation ([PDF](report/Automata_Presentation.pdf), [source](report/Automata_Presentation.tex)) with UM6P & College of Computing branding and full comparative tables/figures. |
+| Project | Folder | Control Objective | Implemented Approaches |
+| :--- | :--- | :--- | :--- |
+| **1. Mobile Robot Navigation** | [`1_robot_navigation/`](1_robot_navigation/README.md) | Visit **exactly one** waypoint (`R1` or `R2`), reach goal `R3`, and avoid obstacle `R4` under bounded disturbances on a $100 \times 100 \times 30$ grid ($1.5\text{M}$ product states). | **Naive** explicit 3D graph vs. **Optimized** factored coordinate tables (`AbstractionTables`), bitmask observations, and 4-thread OpenMP synthesis. |
+| **2. Circular Building Thermostat** | [`thermostat/`](thermostat/README.md) | Maintain all $N$ thermally coupled rooms in a ring inside $[17, 22]\,^\circ\text{C}$ at every discrete tick. | **Contract TD** (primary focus, zero communication), **Contract PD** (most refined/optimized, 1-hop neighbor-aware), and **Naive Monolithic** centralized baseline. |
 
-The robot application follows the numerical example in *Approches symboliques pour le contrôle des systèmes non linéaires*. The building application explores compositional control for a coupled thermal network. [Paper by Antoine Girard, Pierre-Jean Meyer and Adnane Saoud](https://doi.org/10.51257/a-v1-s7467)
+---
 
-## Features
+## Measured Benchmark Highlights
 
-### Robot navigation
+### Part I &mdash; Mobile Robot Navigation
 
-- **Interactive arena** with draggable and resizable regions, robot position and heading controls, and trajectory visualization.
-- **Shared symbolic model** over a 100 × 100 × 30 spatial grid with 15 discrete control inputs in the graphical application and default console demo.
-- **Mission tracking** with a deterministic finite automaton that records the waypoint already visited.
-- **Backward reachability** over 1.5 million combinations of spatial cells and automaton states, with optional OpenMP parallelism.
-- **Simulation controls** for step-by-step and continuous execution, bounded disturbances, and bundles of perturbed trajectories.
-- **Controller persistence** with model and arena matching, payload checksums, and atomic file replacement.
-- **Console prototype** and tests for the model, abstraction, automaton, synthesis, and simulation.
+Measured on Intel Core i7-8850H, GCC 13.2.0 (`-O3 -march=native`), median of 3 fresh Release runs ([raw data](1_robot_navigation/benchmark_results.csv)). Exhaustive verification confirmed bit-identical winning sets (`623,272` nonterminal product states, 36 iterations, identical rank and control hashes).
 
-### Circular building thermostat
+| Implementation | Threads | Abstraction | Synthesis | Total Median | Abstraction Storage | Speed-up |
+| :--- | :---: | ---: | ---: | ---: | ---: | :---: |
+| Naive (explicit graph) | 1 | 3.676 s | 144.155 s | **148.024 s** | 789.54 MB (197.4M IDs) | 1&times; |
+| Optimized (sequential) | 1 | 0.0012 s | 3.491 s | **3.493 s** | 0.81 MB (90,450 ranges) | **42.4&times;** |
+| **Optimized (OpenMP)** | **4** | **0.0012 s** | **1.500 s** | **1.501 s** | **0.81 MB (970&times; smaller)** | **98.6&times;** |
 
-- **Three benchmarked symbolic synthesis engines** in C++20:
-  - **Contract TD (Main Focus):** Totally decentralized assume–guarantee contract (zero inter-room communication, $10$ states, $30$ transitions, $0.139\,\mu\text{s}$, $72\text{ B}$, continuous-time strong contract satisfaction).
-  - **Contract PD (Most Affine & Optimized):** 1-hop neighbor-aware contract ($1{,}000$ triples, $13.74\,\mu\text{s}$, $6.84\text{ KiB}$, $\mathcal{O}(1)$ in $N$) recovering the exact maximal safe action set ($95.33\%$/room) and exact energy savings ($-3\%$ to $-12\%$) of the monolithic optimum.
-  - **Naive Monolithic (Centralized Baseline):** Compact 32-bit packed joint synthesis ($10^N \times 3^N = 30^N$) measured live up to $N = 6$ ($164.09\text{ s}$, $2.72\text{ GiB}$).
-- **Interactive Dear ImGui + OpenGL desktop app (`thermostat_gui`)** with centralized approach selector, controller inspection, high-$N$ warning dialog, live simulation across 4 initial profiles, and 3-way comparison charts.
-- **Reproducible 123-row live hardware benchmark dataset** in [`thermostat/benchmark_comparison.csv`](thermostat/benchmark_comparison.csv) spanning $N = 3$ to $N = 1{,}000{,}000$.
+<p align="center">
+  <img src="report/pres_assets/fig_robot_bench.png" alt="Mobile Robot Benchmark" width="760">
+</p>
 
-## Synthesis pipeline
+### Part II &mdash; Circular Building Thermostat
 
-```mermaid
-flowchart LR
-    A[Physical model and specification] --> B[State and input discretization]
-    B --> C[Reachable-set bounds and symbolic transitions]
-    C --> D[Fixed-point controller synthesis]
-    D --> E[Policy lookup and closed-loop simulation]
-```
+Measured in Release mode (MSVC 17.14 `/O2`), exact integer fixed-point enclosures ($\times 2000$ scaling), live up to $N=6$ for Monolithic and $N=1{,}000{,}000$ for TD/PD ([raw data](thermostat/benchmark_comparison.csv)).
 
-1. **Model the system.** Define the state, control inputs, disturbances, and desired behavior.
-2. **Construct the abstraction.** Partition the state space and compute possible successors for each cell and input.
-3. **Synthesize the policy.** Keep commands whose possible outcomes meet the safety or reachability conditions. The robot also tracks progress through its mission automaton.
-4. **Apply the controller.** Quantize the measured state, select a command from the policy, and simulate the physical dynamics.
+- **Contract TD (Primary Focus):** `0.139 µs` synthesis, `72 B` controller, zero inter-room communication, constant $\mathcal{O}(1)$ in $N$, certified across $100\%$ of safe states with continuous-time strong contract satisfaction.
+- **Contract PD (Most Refined &amp; Optimized):** `13.74 µs` synthesis, `6.84 KiB` controller, 1-hop neighbor cell sensing, constant $\mathcal{O}(1)$ in $N$, recovering the **exact maximal safe action set** (`2.86 / 3` actions per room; `193.15 / 243` at $N=5$) of the centralized monolithic optimum.
+- **Naive Monolithic (Baseline):** Compact 32-bit packed joint synthesis ($30^N$ pairs); live at $N=6$ (`164.09 s`, `2.72 GiB`), hits the RAM wall at $N \ge 7$.
 
-## Build and run
+| Rooms $N$ | Monolithic Pairs ($30^N$) | Monolithic Time | Monolithic Size | TD Speed-up (`0.139 µs` / `72 B`) | PD Speed-up (`13.74 µs` / `6.84 KiB`) |
+| :---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 27,000 | 1.02 ms | 110.4 KiB | 7,362&times; | 74.4&times; |
+| 4 | 810,000 | 51.00 ms | 3.14 MiB | 367,162&times; | 3,711&times; |
+| 5 | 24,300,000 | 2.80 s | 93.17 MiB | $2.0 \times 10^7\times$ | 203,736&times; |
+| **6** | **729,000,000** | **164.09 s** | **2.72 GiB** | **$1.2 \times 10^9\times$** | **$1.2 \times 10^7\times$** |
+| **7** | **$2.19 \times 10^{10}$** | **Intractable** | **81.52 GiB (OOM)** | **$\infty$ (`0.139 µs`)** | **$\infty$ (`13.74 µs`)** |
+| **10** | **$5.90 \times 10^{14}$** | **Intractable** | **2.10 PiB (OOM)** | **$\infty$ (`0.139 µs`)** | **$\infty$ (`13.74 µs`)** |
+
+<p align="center">
+  <img src="report/pres_assets/fig_scaling_sharp.png" alt="Thermostat Scaling Benchmark" width="760">
+</p>
+
+---
+
+## Build, Test, and Run
 
 ### Prerequisites
 
-- A C++20 compiler, such as GCC 13 or Visual Studio 2022 with the C++ desktop tools.
-- CMake 3.20 or later.
-- Git, used by CMake to download the robot GUI dependencies on first configuration.
-- OpenGL support for the robot application. Linux builds also require the development libraries for the selected GLFW window system.
-- OpenMP support for the building application. The robot can also use OpenMP when available.
+- C++20 compiler (MSVC 2022 / GCC 13+ / Clang 16+)
+- CMake 3.20 or later
+- OpenGL + Git (only needed when building the desktop GUI frontends, which fetch GLFW 3.4 and Dear ImGui 1.91.5 via `FetchContent`)
 
-CMake downloads GLFW 3.4 and Dear ImGui 1.91.5 for the robot interface. These dependencies are configured for the whole robot project, including its console and test targets.
+### 1. Mobile Robot Navigation
 
-### Clone
-
-```sh
-git clone https://github.com/Achraf-Tata/AUTOMATA.git
-cd AUTOMATA
+```bash
+cmake -S 1_robot_navigation -B 1_robot_navigation/build -DCMAKE_BUILD_TYPE=Release
+cmake --build 1_robot_navigation/build --config Release --parallel
+ctest --test-dir 1_robot_navigation/build -C Release --output-on-failure
 ```
 
-Run the following commands from the repository root. The examples use Debug builds so the assertion-based tests remain active.
+Pass `-DROBOT_BUILD_GUI=OFF` for headless CLI/benchmark builds. See [`1_robot_navigation/README.md`](1_robot_navigation/README.md) for benchmark flags (`robot_benchmark`) and GUI usage.
 
-### Robot
+### 2. Circular Building Thermostat
 
-```sh
-cmake -S 1_robot_navigation -B build/robot -DCMAKE_BUILD_TYPE=Release
-cmake --build build/robot --config Release --parallel 4
-ctest --test-dir build/robot -C Release --output-on-failure
-```
-
-See [1_robot_navigation/README.md](1_robot_navigation/README.md) for naive vs. optimized benchmark commands (`robot_benchmark`) and GUI usage.
-
-### Circular building thermostat
-
-```sh
+```bash
 cmake -S thermostat -B thermostat/build -DCMAKE_BUILD_TYPE=Release
-cmake --build thermostat/build --config Release --parallel 4
+cmake --build thermostat/build --config Release --parallel
 ctest --test-dir thermostat/build -C Release --output-on-failure
 ```
 
-On Windows with Visual Studio, launch the desktop GUI or headless CLI with PowerShell:
+Pass `-DTHERMOSTAT_BUILD_GUI=OFF` for headless builds. On Windows (Visual Studio):
 
 ```powershell
 .\thermostat\build\Release\thermostat_gui.exe
-.\thermostat\build\Release\thermostat_cli.exe --approach=contract_td --rooms=5
+.\thermostat\build\Release\thermostat_cli.exe 5 100 --approach all --profile warm
 ```
 
-See [thermostat/README.md](thermostat/README.md) and [report/Thermostat_Project_Report.pdf](report/Thermostat_Project_Report.pdf) for full theory and benchmark results.
+See [`thermostat/README.md`](thermostat/README.md) for full CLI options and architecture notes.
 
-## Repository structure
+---
+
+## Repository Structure
 
 ```text
 AUTOMATA/
-├── 1_robot_navigation/
-│   ├── naive/           Explicit baseline robot solver
-│   ├── optimized/       Optimized OpenMP solver & interactive GUI
-│   ├── benchmark.cpp    Headless naive vs. optimized benchmark harness
-│   ├── benchmark_results.csv
-│   ├── CMakeLists.txt
-│   └── README.md
-├── thermostat/
-│   ├── include/         Core headers for TD, PD, Monolithic & simulation
-│   ├── src/             C++20 synthesis engines, CLI, and Dear ImGui GUI
-│   ├── tests/           Automated unit and safety verification tests
-│   ├── benchmark_comparison.csv
-│   ├── CMakeLists.txt
-│   └── README.md
 ├── report/
-│   ├── Thermostat_Project_Report.tex
-│   ├── Thermostat_Project_Report.pdf
-│   ├── logos/           UM6P & College of Computing logos
-│   └── figures/         3-way scaling, architecture & energy charts
+│   ├── Thermostat_Project_Report.pdf    # Final project report (12 pages)
+│   ├── Thermostat_Project_Report.tex    # Report LaTeX source
+│   ├── Automata_Presentation.pdf        # Defense presentation (26 slides)
+│   ├── Automata_Presentation.tex        # Presentation LaTeX source
+│   ├── logos/                           # Official UM6P | College of Computing logo
+│   ├── figures/                         # Report figures
+│   └── pres_assets/                     # Presentation figures & schematics
+├── 1_robot_navigation/
+│   ├── naive/                           # Explicit baseline robot solver
+│   ├── optimized/                       # Factored OpenMP solver & interactive GUI
+│   ├── benchmark.cpp                    # Reproducible naive vs. optimized harness
+│   ├── benchmark_results.csv            # Raw measured robot benchmark dataset
+│   ├── test_robot_*.cpp                 # Equivalence, certificate & regression suites
+│   └── CMakeLists.txt
+├── thermostat/
+│   ├── include/                         # TD, PD, Monolithic & building headers
+│   ├── src/                             # C++20 synthesis engines, CLI & Dear ImGui GUI
+│   ├── tests/                           # Automated safety & equivalence unit tests
+│   ├── benchmark_comparison.csv         # Raw 123-row 3-way hardware benchmark dataset
+│   └── CMakeLists.txt
+├── .github/workflows/ci.yml             # Automated CMake + CTest CI for both projects
+├── CITATION.cff                         # Repository citation metadata
+├── LICENSE                              # MIT License
 └── README.md
 ```
 
-## Validation and current status
-
-All five robot CTest groups and all four building test sections passed in a Windows GCC/OpenMP Debug build. The robot suite covers interval calculations, automaton transitions, safety invariance, full-resolution synthesis, persistence, worker lifetime, and closed-loop simulation.
-
-- The robot console and GUI now use the same controls and default full-resolution solver. The default console mission succeeds in 22 steps without disturbances.
-- Whole-cell observation sets account for regions crossing grid boundaries. Cells touching the closed obstacle are excluded, and commands with possible successors outside the workspace are rejected. Simulation reports actual exits without changing the trajectory.
-- Every possible symbolic successor of the selected policy has a strictly decreasing reachability rank for all 623,272 nonterminal winning states on the default map and 627,871 on a map with shifted, off-grid region boundaries. Sequential and parallel tables match exactly.
-- Each of the three reference starting poses reaches the goal, with 50/50 disturbed runs per pose. The GUI also passed synthesis, simulation, trajectory bundle, and region-edit checks.
-- Controllers are published on the GUI thread from independent worker snapshots. Saved policies are checked against the current configuration; incompatible or damaged files leave active tables unchanged.
-- The building suite still passes, including an eight-room simulation over 2,000 sampling steps. The building implementation is unchanged by the robot fixes.
-
-The policy certificate checks the constructed symbolic transition relation. Sampled concrete cell and disturbance corners provide an additional check of the interval bounds. [Robot validation details](1_robot_navigation/README.md)
-
-**Existing robot installations:** the `CTRL2.00` cache replaces the previous format. Select **Run solver** once to regenerate an old `controller.bin`.
+---
 
 ## Team
 
-- [Zakarya AZE-DINE](https://github.com/zakaryaazedine)
-- [Achraf TATA](https://github.com/Achraf-Tata)
-- [El Mehdi REGAGUI](https://github.com/Merega1)
-- [Adam YASSINE](https://github.com/deejavuuu)
-- [Mohamed BOUKHAM](https://github.com/mohammedboukhammail-png)
+- [Achraf Tata](https://github.com/Achraf-Tata)
+- [Zakarya Aze-Dine](https://github.com/zakaryaazedine)
+- [El Mehdi Regagui](https://github.com/Merega1)
+- [Adam Yassine](https://github.com/deejavuuu)
+- [Mohammed Boukham](https://github.com/mohammedboukhammail-png)
+
+---
 
 ## References
 
-- Antoine Girard, Pierre-Jean Meyer and Adnane Saoud. *Approches symboliques pour le contrôle des systèmes non linéaires*. Techniques de l’Ingénieur, 2024. [DOI](https://doi.org/10.51257/a-v1-s7467)
-- [GLFW](https://www.glfw.org/) and [Dear ImGui](https://github.com/ocornut/imgui) provide the robot interface libraries.
+1. Adnane Saoud, *Project &mdash; Symbolic Control*, Computation Theory project specification, Mohammed VI Polytechnic University (UM6P), College of Computing, Fall 2026.
+2. Adnane Saoud, Antoine Girard, and Laurent Fribourg, *Contract-Based Design of Symbolic Controllers for Safety in Distributed Multiperiodic Sampled-Data Systems*, IEEE Transactions on Automatic Control, 66(3), 1055&ndash;1070, 2021. [doi:10.1109/TAC.2020.2992446](https://doi.org/10.1109/TAC.2020.2992446)
+3. Antoine Girard, Pierre-Jean Meyer, and Adnane Saoud, *Approches symboliques pour le contr&ocirc;le des syst&egrave;mes non lin&eacute;aires*, Techniques de l&rsquo;Ing&eacute;nieur, S7467, 2024. [doi:10.51257/a-v1-s7467](https://doi.org/10.51257/a-v1-s7467)

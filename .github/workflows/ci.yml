@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  thermostat:
+    name: Thermostat (C++20)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S thermostat -B thermostat/build -DCMAKE_BUILD_TYPE=Release -DTHERMOSTAT_BUILD_GUI=OFF
+      - name: Build
+        run: cmake --build thermostat/build --parallel
+      - name: Test
+        run: ctest --test-dir thermostat/build --output-on-failure
+
+  robot-navigation:
+    name: Robot Navigation (C++20)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S 1_robot_navigation -B 1_robot_navigation/build -DCMAKE_BUILD_TYPE=Release -DROBOT_BUILD_GUI=OFF
+      - name: Build
+        run: cmake --build 1_robot_navigation/build --parallel
+      - name: Test
+        run: ctest --test-dir 1_robot_navigation/build --output-on-failure

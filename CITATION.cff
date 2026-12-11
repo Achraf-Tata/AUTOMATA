@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "AUTOMATA: Symbolic Control for Mobile Robot Navigation and Circular Building Regulation"
+message: "If you use this software or benchmark datasets, please cite this repository."
+type: software
+version: "1.0.0"
+date-released: "2026-12-11"
+license: MIT
+repository-code: "https://github.com/Achraf-Tata/AUTOMATA"
+authors:
+  - family-names: "Tata"
+    given-names: "Achraf"
+    affiliation: "Mohammed VI Polytechnic University (UM6P), College of Computing"
+  - family-names: "Aze-Dine"
+    given-names: "Zakarya"
+    affiliation: "Mohammed VI Polytechnic University (UM6P), College of Computing"
+  - family-names: "Regagui"
+    given-names: "El Mehdi"
+    affiliation: "Mohammed VI Polytechnic University (UM6P), College of Computing"
+  - family-names: "Yassine"
+    given-names: "Adam"
+    affiliation: "Mohammed VI Polytechnic University (UM6P), College of Computing"
+  - family-names: "Boukham"
+    given-names: "Mohammed"
+    affiliation: "Mohammed VI Polytechnic University (UM6P), College of Computing"
+keywords:
+  - symbolic control
+  - assume-guarantee contracts
+  - formal verification
+  - backward reachability
+  - safety synthesis
+  - C++20
