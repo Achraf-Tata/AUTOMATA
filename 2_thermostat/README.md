@@ -18,44 +18,41 @@ ctest --test-dir build --output-on-failure
 ./build/thermostat_gui
 ```
 
-In the Simulation tab, **Apply & reset** sets up a live simulation for up to
-1,000,000 rooms. **Certify** evaluates the entered room count using the shared
-policy, so larger buildings can be certified with constant memory in the room count.
+The desktop GUI lets you select the approach (**Contract TD**, **Contract PD**, or **Monolithic**), set the room count and initial temperature profile, inspect the synthesized controller, and run live simulations or comparisons.
 
 CMake fetches GLFW and Dear ImGui on the first GUI build. If the robot build
 already downloaded both, reuse their source directories.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DFETCHCONTENT_SOURCE_DIR_GLFW="$PWD/../build/robot/_deps/glfw-src" \
-  -DFETCHCONTENT_SOURCE_DIR_IMGUI="$PWD/../build/robot/_deps/imgui-src"
-cmake --build build -j
+  -DFETCHCONTENT_SOURCE_DIR_GLFW="$PWD/../1_robot_navigation/build/_deps/glfw-src" \
+  -DFETCHCONTENT_SOURCE_DIR_IMGUI="$PWD/../1_robot_navigation/build/_deps/imgui-src"
+cmake --build build --config Release --parallel
 ```
 
 For a headless build, use a separate build directory.
 
 ```sh
 cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Release -DTHERMOSTAT_BUILD_GUI=OFF
-cmake --build build/headless -j
-ctest --test-dir build/headless --output-on-failure
+cmake --build build/headless --config Release --parallel
+ctest --test-dir build/headless -C Release --output-on-failure
 ./build/headless/thermostat_cli 1000000
-./build/headless/thermostat_cli 8 200
+./build/headless/thermostat_cli 5 100 --approach all --profile warm
 ```
 
-Give the CLI a room count to time and certify the controller. Add a tick count to
-simulate the coupled building from alternating 17 and 22 °C temperatures.
-Timing is reported in microseconds. Peak process RSS includes the executable's
-runtime overhead and is also printed after simulation when requested.
+On Windows (Visual Studio multi-config generators), executables live under `build/Release/` (e.g., `.\build\Release\thermostat_cli.exe`). Use `--approach contract|neighbor|monolithic|all` to compare TD, PD, and the monolithic baseline.
 
 ## Code structure
 
 | File | Responsibility |
 |---|---|
-| `src/abstraction.cpp` | Quantize one temperature and build the 10 × 3 transition table. |
-| `src/controller.cpp` | Compute the safety fixed point, choose an allowed action, and report the certified fraction. |
+| `src/abstraction.cpp` | Quantize one temperature and build the 10 × 3 TD transition table. |
+| `src/controller.cpp` | Compute the TD safety fixed point, choose an allowed action, and report the certified fraction. |
+| `src/neighbor_contract.cpp` | Build and synthesize the 1-hop partially decentralized (PD) contract controller (1,000 triples). |
+| `src/monolithic.cpp` | Build and synthesize the centralized monolithic baseline (up to N = 6). |
 | `src/building.cpp` | Run the actual coupled model, with all room updates reading the same snapshot. |
-| `src/main.cpp` | Run a headless certification benchmark and optional simulation. |
-| `src/gui.cpp` | Configure, run and inspect the same controller with a temperature plot and a transition table. |
+| `src/main.cpp` | Run headless certification, simulation, and 3-way benchmarks (`thermostat_cli`). |
+| `src/gui.cpp` | Interactive Dear ImGui + OpenGL desktop frontend (`thermostat_gui`). |
 
 ## Why the controller works
 
